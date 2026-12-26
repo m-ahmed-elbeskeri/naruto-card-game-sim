@@ -17,6 +17,7 @@ function ready() {
   return NS;
 }
 export const house = () => Object.assign({}, ready().HOUSE_DEFAULTS);
+export const cards = () => ready().Cards;
 
 // a deck as the client sends it: { leader, cards: { id: count } }. Returns the clean deck, or the first problem.
 export function checkDeck(d) {

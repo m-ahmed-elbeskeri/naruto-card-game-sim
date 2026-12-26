@@ -978,6 +978,57 @@ body.portrait .practice-btns .btn.small { font-size: 22px; padding: 10px 22px; }
 .logbody .lc { color: #ffd9a8; border-bottom: 1px dotted rgba(255, 200, 140, .55); cursor: help; }
 .logbody .lc:hover { color: #fff; border-bottom-color: var(--orange2); }
 
+/* Community Decks: the screen, deck tiles, the deck page */
+#screen-community .wrap { position: absolute; left: 30px; right: 30px; top: 96px; bottom: 24px; display: grid; }
+#cTools { display: block; padding: 10px 12px; border-bottom: 1px solid #2a2a2a; }
+#cTools .fb-row { gap: 10px; }
+#cTools .c-sort { flex: 0 0 auto; }
+#cTools .c-sort button { padding: 9px 12px; }
+.c-pub .ico { width: 15px; height: 15px; vertical-align: -2px; }
+.c-leaders { padding: 8px 0 0; }
+.c-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; padding: 16px; align-content: start; }
+.c-foot { display: flex; justify-content: center; gap: 12px; padding: 8px; }
+.c-busy { color: var(--dim); font-size: 14px; }
+.cdk { position: relative; height: 230px; padding: 0; overflow: hidden; cursor: pointer; text-align: left; color: #fff; background: #111; border: 2px solid rgba(255, 255, 255, .1); border-left: 4px solid var(--cc); transition: transform .2s, border-color .2s; font: inherit; }
+.cdk:hover { transform: translateY(-3px); border-color: var(--orange); }
+.cdk-art { position: absolute; inset: 0; background-repeat: no-repeat; opacity: .85; }
+.cdk-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 15%, rgba(12, 12, 16, .92) 62%); }
+.cdk-body { position: absolute; left: 14px; right: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+.cdk-body b { font-family: var(--display); font-size: 22px; letter-spacing: 1px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cdk-body small { font-size: 12px; color: #bbb; }
+.cdk-cards { display: flex; gap: 4px; margin: 4px 0; }
+.cdk-cards i { width: 34px; height: 34px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .25); background-size: 260% auto !important; background-position: 50% 15% !important; }
+.cdk-meta { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: #ddd; }
+.cdk-meta .ico { width: 14px; height: 14px; vertical-align: -2px; }
+.cdk-meta .on { color: #ff8a9a; }
+.cdk-meta .cdk-l { margin-left: auto; font-weight: 400; color: var(--dim); font-size: 12px; }
+.sheet.cd-sheet { width: min(940px, 96vw); }
+.cdp-head { display: flex; align-items: center; gap: 14px; padding-right: 40px; }
+.cdp-head > i { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 3px solid var(--cc); background-repeat: no-repeat; }
+.cdp-head h2 { margin: 0; font-family: var(--display); font-size: 30px; letter-spacing: 2px; text-transform: uppercase; color: var(--orange2); }
+.cdp-head small { color: var(--dim); font-size: 13px; }
+.cdp-head small b { color: #fff; }
+.cdp-desc { margin: 12px 0 0; padding: 10px 12px; font-size: 15px; line-height: 1.5; color: #ddd; background: #121217; border-left: 3px solid var(--orange); white-space: pre-wrap; }
+.cdp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.cdp-acts .ico { width: 15px; height: 15px; vertical-align: -2px; }
+.cdp-acts .liked { color: #ff8a9a; border-color: #ff8a9a; }
+.cdp-acts .sure { color: #ff8a7a; border-color: #ff5a4a; }
+.cdp-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+.cd-line { display: flex; align-items: center; gap: 10px; width: 100%; margin-bottom: 3px; padding: 5px 10px; cursor: pointer; text-align: left; color: #fff; background: #16161c; border: none; border-left: 3px solid #333; font: 14px var(--font); }
+.cd-line:hover { background: #2a1a0c; }
+.cd-line i { flex: none; width: 30px; height: 30px; border-radius: 3px; background-size: 260% auto !important; background-position: 50% 15% !important; }
+.cd-line span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cd-line small { color: var(--dim); }
+.pub-desc { height: 96px; }
+.cdk-acts { position: absolute; right: 10px; top: 10px; z-index: 2; display: flex; gap: 6px; }
+.cdk-acts button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; cursor: pointer; color: #fff; background: rgba(10, 10, 14, .85); border: 1px solid #3a3a44; }
+.cdk-acts button:hover { background: var(--orange); color: #111; border-color: var(--orange2); }
+.cdk-acts .cdk-play { background: var(--orange); color: #111; border-color: var(--orange2); }
+.cdk-acts .ico { width: 18px; height: 18px; }
+body.portrait .cdk-acts button { width: 56px; height: 56px; }
+body.portrait .cdk-acts .ico { width: 26px; height: 26px; }
+body.narrow .cdp-cols { grid-template-columns: 1fr; }
+
 /* ============================================================
    SMALL AND UPRIGHT SCREENS
    body.portrait  the 760-wide upright layout (js/main.js fit, js/ui.js boardLayout)
@@ -1174,3 +1225,13 @@ body.portrait .rk-badge { width: 56px; height: 56px; font-size: 28px; }
 :is(body.portrait, body.tiny) .st-nums b { font-size: 32px; }
 :is(body.portrait, body.tiny) .st-nums span, :is(body.portrait, body.tiny) .st-bar span, :is(body.portrait, body.tiny) .st-bar b { font-size: 16px; }
 :is(body.portrait, body.tiny) .st-chart h4, :is(body.portrait, body.tiny) .st-hand h4 { font-size: 19px; }
+
+/* --- Community Decks on a phone --- */
+body.portrait #screen-community .wrap { left: 14px; right: 14px; top: 104px; bottom: 14px; }
+body.portrait .c-grid { grid-template-columns: 1fr 1fr; }
+body.portrait .cdk { height: 300px; }
+body.portrait .cdk-body b { font-size: 26px; }
+body.portrait .cdk-body small, body.portrait .cdk-meta { font-size: 17px; }
+:is(body.portrait, body.tiny) #cTools .fb-row { flex-wrap: wrap; }
+:is(body.portrait, body.tiny) #cTools .c-sort button { font-size: 20px; padding: 14px 12px; }
+:is(body.portrait, body.tiny) #stage .c-pub { font-size: 20px; padding: 14px 16px; }

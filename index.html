@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Reggae+One&family=Yuji+Boku&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1798309469">
+<link rel="stylesheet" href="css/style.css?v=1798309692">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23f07c14'/><path d='M50 22a28 28 0 1 0 28 28' stroke='white' stroke-width='10' fill='none'/></svg>">
 </head>
 <body>
@@ -39,6 +39,7 @@
         <button class="btn" data-go="online">Online Match</button>
         <button class="btn" data-go="replays">Replays</button>
         <button class="btn" data-go="builder">Deck Builder</button>
+        <button class="btn" data-go="community">Community Decks</button>
         <button class="btn" data-go="gallery">Revealed Cards</button>
         <button class="btn" data-go="rules">How to Play</button>
         <button class="btn" data-go="settings">Settings &amp; House Rules</button>
@@ -107,6 +108,12 @@
       </div>
     </section>
 
+    <section id="screen-community" class="screen">
+      <button class="btn small ghost back-btn" data-go="title"><i data-icon="back"></i> Back</button>
+      <h1 class="h-title" style="position:absolute;left:170px;top:18px">Community Decks</h1>
+      <div class="wrap"><div class="panel pool"><div class="filters" id="cTools"></div><div class="c-grid" id="cGrid"></div><div class="c-foot"><span class="c-busy" id="cBusy" hidden>Loading…</span><button class="btn small" id="cMore" hidden>Load more</button></div></div></div>
+    </section>
+
     <section id="screen-gallery" class="screen">
       <button class="btn small ghost back-btn" data-go="title"><i data-icon="back"></i> Back</button>
       <h1 class="h-title" style="position:absolute;left:170px;top:18px">Revealed Cards</h1>
@@ -127,23 +134,24 @@
 <div class="handoff" id="handoff"></div>
 <div class="result" id="result"></div>
 
-<script src="js/data.js?v=1798309469"></script>
-<script src="js/engine.js?v=1798309469"></script>
-<script src="js/effects.js?v=1798309469"></script>
-<script src="js/cards.js?v=1798309469"></script>
-<script src="js/ai.js?v=1798309469"></script>
-<script src="js/az.js?v=1798309469"></script>
-<script src="js/icons.js?v=1798309469"></script>
-<script src="js/fx.js?v=1798309469"></script>
-<script src="js/fxgl.js?v=1798309469"></script>
-<script src="js/fxjutsu.js?v=1798309469"></script>
-<script src="js/audio.js?v=1798309469"></script>
-<script src="js/ui.js?v=1798309469"></script>
-<script src="js/net.js?v=1798309469"></script>
-<script src="js/screens.js?v=1798309469"></script>
-<script src="js/tutorial.js?v=1798309469"></script>
-<script src="js/replay.js?v=1798309469"></script>
-<script src="js/ranked.js?v=1798309469"></script>
-<script src="js/main.js?v=1798309469"></script>
+<script src="js/data.js?v=1798309692"></script>
+<script src="js/engine.js?v=1798309692"></script>
+<script src="js/effects.js?v=1798309692"></script>
+<script src="js/cards.js?v=1798309692"></script>
+<script src="js/ai.js?v=1798309692"></script>
+<script src="js/az.js?v=1798309692"></script>
+<script src="js/icons.js?v=1798309692"></script>
+<script src="js/fx.js?v=1798309692"></script>
+<script src="js/fxgl.js?v=1798309692"></script>
+<script src="js/fxjutsu.js?v=1798309692"></script>
+<script src="js/audio.js?v=1798309692"></script>
+<script src="js/ui.js?v=1798309692"></script>
+<script src="js/net.js?v=1798309692"></script>
+<script src="js/screens.js?v=1798309692"></script>
+<script src="js/tutorial.js?v=1798309692"></script>
+<script src="js/replay.js?v=1798309692"></script>
+<script src="js/ranked.js?v=1798309692"></script>
+<script src="js/community.js?v=1798309692"></script>
+<script src="js/main.js?v=1798309692"></script>
 </body>
 </html>

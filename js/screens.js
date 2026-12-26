@@ -105,6 +105,7 @@
     $('#nameOpp').value = hot ? 'Player 2' : store.get('oppName', 'Rival');
     renderDecks();
     show('setup');
+    const sel = $('#deckGrid .deck-tile.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' }); // a deck picked elsewhere (Community, Deck Builder) is in view
   }
   function renderDecks() {
     $('#deckGrid').innerHTML = allDecks().map(d => {
@@ -350,7 +351,7 @@
     NS.View.hidePreview(true);
     return $('#sheet');
   }
-  function closeSheet() { const b = $('#sheetBack'); if (b) b.classList.remove('show'); if (location.hash.startsWith('#card=')) history.replaceState(null, '', location.pathname + location.search); }
+  function closeSheet() { const b = $('#sheetBack'); if (b) b.classList.remove('show'); if (/^#c(ard|deck)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
   function openCard(id) {
     const c = cardBy(id); if (!c) return;
     const inBuilder = $('#screen-builder.active') && deck && c.type !== 'leader' && !c.key;
@@ -393,7 +394,7 @@
 
   // ---------------- search palette (Ctrl/Cmd+K, or the search button) ----------------
   // Cards, decks and screens in one list; arrow keys move, Enter opens, Escape closes.
-  const PLACES = [['Battle vs AI', 'setup-ai'], ['Deck Builder', 'builder'], ['Revealed Cards', 'gallery'], ['Online Match', 'online'], ['Replays', 'replays'], ['Tutorial', 'tutorial'], ['How to Play', 'rules'], ['Settings & House Rules', 'settings']];
+  const PLACES = [['Battle vs AI', 'setup-ai'], ['Deck Builder', 'builder'], ['Community Decks', 'community'], ['Revealed Cards', 'gallery'], ['Online Match', 'online'], ['Replays', 'replays'], ['Tutorial', 'tutorial'], ['How to Play', 'rules'], ['Settings & House Rules', 'settings']];
   function openPalette() {
     const m = sheet(`<div class="pal-box"><div class="fb-search">${NS.icon('search')}<input type="search" id="palQ" placeholder="Search cards, decks and screens" autocomplete="off" spellcheck="false" aria-label="Search everything"></div><div class="pal-list" id="palL" role="listbox"></div><div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span></div></div>`, 'pal-sheet');
     let items = [], at = 0;
@@ -534,11 +535,7 @@
     $('#dlName').oninput = e => { deck.name = e.target.value; keepDraft(); const d = $('.dl-dirty'); d.classList.toggle('on', isDirty()); d.textContent = !isDirty() ? 'Saved' : customDecks().some(s => s.id === deck.id) ? 'Unsaved changes' : 'Draft · not saved yet'; };
     $$('[data-tab]', $('#bDeck')).forEach(b => b.onclick = () => { dTab = b.dataset.tab; store.set('builder.tab', dTab); renderDeckPanel(); });
     const iss = $('#dIssues'); if (iss) iss.onclick = () => { const l = $('#dIssueList'), open = l.hidden; l.hidden = !open; iss.setAttribute('aria-expanded', String(open)); };
-    const hand = $('#dHand'); if (hand) hand.onclick = () => {
-      const pile = NS.Cards.expand(deck).slice(); for (let i = pile.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pile[i], pile[j]] = [pile[j], pile[i]]; }
-      $('#dHandCards').innerHTML = pile.slice(0, NS.house.handSize).map(c => `<button class="dl-card" data-info="${c.id}">${NS.View.cardHTML(c, { w: 70 })}</button>`).join('');
-      NS.Audio.play('card');
-    };
+    const hand = $('#dHand'); if (hand) hand.onclick = () => sampleHand(deck, $('#dHandCards'));
     $('#dS').onclick = () => { saveDeck(); NS.Audio.play('upgrade'); toast('Deck saved'); renderDeckPanel(); };
     $('#dP').onclick = () => {
       if (errs.length) { toast('Finish the deck first: ' + errs[0]); const l = $('#dIssueList'); if (l) l.hidden = false; return; }
@@ -552,6 +549,19 @@
     $('#dD').onclick = () => confirmBox('Delete this deck?', `"${esc(deck.name)}" will be removed from your saved decks.`, 'Delete', () => { store.set('decks', customDecks().filter(s => s.id !== deck.id)); setDeck(newDeck(), false); renderBuilder(); });
     $('#dL').onclick = () => openLibrary();
   }
+  // a random opening hand from a deck, shown in `el`
+  function sampleHand(d, el) {
+    const pile = NS.Cards.expand(d).slice(); for (let i = pile.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pile[i], pile[j]] = [pile[j], pile[i]]; }
+    el.innerHTML = pile.slice(0, NS.house.handSize).map(c => `<button class="dl-card" data-info="${c.id}" data-card="${c.id}">${NS.View.cardHTML(c, { w: 70 })}</button>`).join('');
+    NS.Audio.play('card');
+  }
+  // what Community Decks (js/community.js) uses of the Deck Builder
+  const builderApi = {
+    statsHTML, sampleHand, current: () => deck,
+    saveCopy: d => { const c = { id: 'd' + Date.now(), name: String(d.name).slice(0, 28), leader: d.leader, cards: Object.assign({}, d.cards) }; store.set('decks', customDecks().concat([c])); return c; },
+    edit: d => discardThen(() => { setDeck({ id: 'd' + Date.now(), name: String(d.name).slice(0, 28), leader: d.leader, cards: Object.assign({}, d.cards) }, false); bF.q = ''; openBuilder(); }),
+    play: d => { const c = builderApi.saveCopy(d); setup.me = c.id; openSetup(false); },
+  };
   function saveDeck() { const all = customDecks(), i = all.findIndex(s => s.id === deck.id), copy = JSON.parse(JSON.stringify(deck)); if (i >= 0) all[i] = copy; else all.push(copy); store.set('decks', all); savedAs = JSON.stringify(deck); keepDraft(); }
   function confirmBox(title, text, yes, onYes) {
     const close = NS.View.modal(`<h2>${title}</h2><p>${text}</p><div class="row-btns"><button class="btn primary" id="cbY">${yes}</button><button class="btn" id="cbN">Cancel</button></div>`, m => {
@@ -565,7 +575,8 @@
     const close = NS.View.modal(`<h2>Share "${esc(deck.name)}"</h2><p>Send the link: it opens this deck in the Deck Builder. The code does the same under <b>Decks</b> &gt; <b>Import code</b>.</p>
       <div class="field"><label>Link</label><div class="on-join"><input id="dcLink" readonly value="${esc(link)}"><button class="btn" id="dcCL">${NS.icon('copy')} Copy</button></div></div>
       <div class="field"><label>Deck code</label><textarea class="rl-code" id="dcT" readonly>${esc(code)}</textarea></div>
-      <div class="row-btns"><button class="btn" id="dcCC">${NS.icon('copy')} Copy code</button><button class="btn primary" id="dcX">Done</button></div>`, m => {
+      <div class="row-btns"><button class="btn" id="dcCC">${NS.icon('copy')} Copy code</button><button class="btn" id="dcPub">${NS.icon('plus')} Publish to Community Decks</button><button class="btn primary" id="dcX">Done</button></div>`, m => {
+      $('#dcPub', m).onclick = () => { close(); if (NS.Community) NS.Community.publish(deck); };
       $('#dcLink', m).onfocus = e => e.target.select();
       $('#dcCL', m).onclick = () => copyText(link, 'Link copied');
       $('#dcCC', m).onclick = () => copyText(code, 'Code copied');
@@ -759,11 +770,12 @@
       else if (go === 'setup-ai') openSetup(false);
       else if (go === 'online') NS.Net.open();
       else if (go === 'builder') openBuilder();
+      else if (go === 'community') NS.Community.open();
       else if (go === 'gallery') openGallery();
       else if (go === 'settings') openSettings();
       else if (go === 'replays') NS.Replay.openList();
       else show(go);
     });
   }
-  NS.Screens = { init, show, confirmQuit, showResult, reopenResult, store, alert: alertModal, decks: allDecks, deckById, setGame(g, u) { if (game) game.abort(); game = g; ui = u; } };
+  NS.Screens = { init, show, confirmQuit, showResult, reopenResult, store, alert: alertModal, decks: allDecks, deckById, builderApi, sheet, closeSheet, openCard, copyText, setGame(g, u) { if (game) game.abort(); game = g; ui = u; } };
 })();

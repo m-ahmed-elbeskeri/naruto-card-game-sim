@@ -16,9 +16,11 @@
   let me = null, pos = null, up = null; // up: the ranked server answers (null = not checked yet)
   let run = 0, queued = false, cur = null; // cur: the ranked match being played or just finished
 
-  async function api(path, opt) {
+  const api = (path, opt) => call('ranked/' + path, opt);
+  // any /api/ call, with the player profile's key when there is one (ranked play and community decks share it)
+  async function call(path, opt) {
     const key = ls.get(KEY);
-    const r = await fetch('/api/ranked/' + path, Object.assign({}, opt, { headers: Object.assign({ 'content-type': 'application/json' }, key ? { authorization: 'Bearer ' + key } : {}) }));
+    const r = await fetch('/api/' + path, Object.assign({}, opt, { headers: Object.assign({ 'content-type': 'application/json' }, key ? { authorization: 'Bearer ' + key } : {}) }));
     let d = null;
     try { d = await r.json(); } catch (e) { /* not JSON: no ranked server here */ }
     if (!r.ok || !d) throw Object.assign(new Error((d && d.error) || 'The ranked server is not available.'), { status: r.status, down: !d });
@@ -67,24 +69,26 @@
   }
 
   // ---------------- profile ----------------
-  function create() {
-    const close = NS.View.modal(`<h2>Create a ranked profile</h2><p>Your name is shown on the leaderboard and to your opponents.</p>
+  // done(profile | null) is called once the profile exists, or when the window is closed without one
+  function create(done) {
+    let made = false;
+    const close = NS.View.modal(`<h2>Create a player profile</h2><p>No sign-up: just a name. It is shown on the ranked leaderboard, to your opponents and on decks you publish.</p>
       <div class="field"><label>Name</label><input id="rkName" maxlength="16" autocomplete="off" spellcheck="false" value="${esc((NS.Screens.store.get('myName', '') || '').slice(0, 16))}"></div>
       <p class="rl-note" id="rkErr"></p><div class="row-btns"><button class="btn primary" id="rkGo">Create</button><button class="btn" id="rkNo">Cancel</button></div>`, m => {
       const go = async () => {
         $('#rkGo', m).disabled = true; $('#rkErr', m).textContent = '';
         try {
           const d = await api('profile', { method: 'POST', body: JSON.stringify({ name: $('#rkName', m).value }) });
-          ls.set(KEY, d.token); me = d.profile; pos = d.position; close(); render(); showCode(true);
+          ls.set(KEY, d.token); me = d.profile; pos = d.position; made = true; close(); render(); showCode(true, () => done && done(me));
         } catch (e) { $('#rkErr', m).textContent = e.message; $('#rkGo', m).disabled = false; }
       };
       $('#rkGo', m).onclick = go;
       $('#rkName', m).addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-      $('#rkNo', m).onclick = () => close();
+      $('#rkNo', m).onclick = () => { close(); if (!made && done) done(null); };
       $('#rkName', m).focus();
     });
   }
-  function showCode(fresh) {
+  function showCode(fresh, after) {
     const code = ls.get(KEY) || '';
     const close = NS.View.modal(`<h2>${fresh ? 'Profile created' : 'Account code'}</h2>
       <p>${fresh ? 'Your profile lives in this browser. ' : ''}This code is your profile. Save it somewhere safe: it brings your rating back after clearing the browser, or onto another device under <b>Use account code</b>. Anyone with the code can play as you.</p>
@@ -92,7 +96,7 @@
       <div class="row-btns"><button class="btn primary" id="rkCopy">Copy code</button><button class="btn" id="rkOk">Done</button></div>`, m => {
       const t = $('#rkCode', m); t.select();
       $('#rkCopy', m).onclick = () => { t.select(); const ok = () => { $('#rkN', m).textContent = 'Copied.'; }; if (navigator.clipboard) navigator.clipboard.writeText(code).then(ok, () => { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } };
-      $('#rkOk', m).onclick = () => close();
+      $('#rkOk', m).onclick = () => { close(); if (after) after(); };
     });
   }
   function restore() {
@@ -220,5 +224,12 @@
     bind();
     const p = ls.get(PEND); if (p) send(p).catch(() => { }); // a result that did not get through last time
   });
-  NS.Ranked = { refresh, board };
+  // the player profile, making one first if there is none (null if the player backs out or the server is away)
+  async function ensureProfile() {
+    if (me) return me;
+    if (ls.get(KEY)) { await refresh(); if (me) return me; }
+    if (up === false) return null;
+    return new Promise(res => create(res));
+  }
+  NS.Ranked = { refresh, board, call, ensureProfile, me: () => me, key: () => ls.get(KEY) };
 })();
