@@ -61,6 +61,9 @@
   NS.touch = !!(window.matchMedia && window.matchMedia('(hover: none)').matches);
 
   window.addEventListener('DOMContentLoaded', () => {
+    document.body.classList.toggle('touch', NS.touch);
+    const pv = document.getElementById('preview');
+    pv.addEventListener('click', e => { e.stopPropagation(); if (!pv._lock && NS.View) NS.View.hidePreview(true); });
     NS.Cards.build();
     fit();
     window.addEventListener('resize', fit);

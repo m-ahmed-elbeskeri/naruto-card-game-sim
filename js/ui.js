@@ -85,7 +85,7 @@
     const fresh = pv._key !== key || pv._right !== right || pv._low !== low || !pv.classList.contains('show');
     if (pv._key !== key) { pv._key = key; pv.innerHTML = cardHTML(card, { w }) + textPanel(card, extra); const t = pv.querySelector('.pv-text'); if (t && small) t.style.width = tw + 'px'; }
     pv.classList.toggle('compact', small);
-    pv._right = right; pv._low = low; pv.classList.add('show');
+    pv._right = right; pv._low = low; pv._src = sr ? { top: sr.top, bottom: sr.bottom } : { top: py, bottom: py }; pv.classList.add('show');
     if (fresh) layoutDock();
     const n = pv.querySelector('.nc');
     if (n) { const fx = (ev.clientX || px) / W, fy = (ev.clientY || py) / H; n.style.setProperty('--ry', ((fx - .5) * 16) + 'deg'); n.style.setProperty('--rx', ((.5 - fy) * 10) + 'deg'); n.style.setProperty('--gx', fx * 100 + '%'); n.style.setProperty('--gy', fy * 100 + '%'); }
@@ -94,8 +94,25 @@
     const pv = $('#preview'), show = pv.classList.contains('show'), ph = show ? pv.offsetHeight : 0, pw = show ? pv.offsetWidth : DOCK_W;
     const W = window.innerWidth, H = window.innerHeight, small = pv.classList.contains('compact');
     let x = pv._right ? W - (small ? pw : DOCK_W) - 12 : 12, y = Math.max(8, Math.round((H - ph) / 2));
-    if (small && H > W) { x = 8; y = pv._low ? Math.max(8, H - ph - 8) : 8; }
+    if (small && H > W) {
+      // upright phone: a card in the upper half gets its inspector just below it; one lower down, at the top. Either
+      // way it stays above your hand, so your hand, deck and Leader are never hidden.
+      const hand = $('#screen-game.active .hand'), floor = hand ? hand.getBoundingClientRect().top : H, src = pv._src || { bottom: 0 };
+      x = 8; y = pv._low ? Math.round(Math.min(src.bottom + 8, floor - ph - 8)) : 8;
+      y = Math.max(8, Math.min(y, H - ph - 8));
+    }
     pv.style.transform = `translate(${x}px,${y}px)`;
+  }
+  // Move a fixed, centred element (the attack badge) up or down until it no longer covers any of `sel`: the text
+  // there is what the player has to read right now.
+  function clearOf(el, sel) {
+    const boxes = sel.map(s => $(s)).filter(e => e && e.offsetParent !== null).map(e => e.getBoundingClientRect());
+    if (!boxes.length) return;
+    const hit = (r, b) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top;
+    const y0 = parseFloat(el.style.top) || 0, r0 = el.getBoundingClientRect(), h = r0.height;
+    const cands = [y0].concat(...boxes.map(b => [b.top - h / 2 - 8, b.bottom + h / 2 + 8])).filter(y => y - h / 2 >= 4 && y + h / 2 <= innerHeight - 4);
+    cands.sort((a, b) => Math.abs(a - y0) - Math.abs(b - y0));
+    for (const y of cands) { const r = { left: r0.left, right: r0.right, top: y - h / 2, bottom: y + h / 2 }; if (!boxes.some(b => hit(r, b))) { el.style.top = y + 'px'; return; } }
   }
   function hidePreview(force) { const pv = $('#preview'); if (pv._lock && !force) return; pv._lock = false; pv.classList.remove('show'); }
   function modal(html, onMount, cls) {
@@ -378,6 +395,7 @@
       const r = A.el.querySelector('.atk-reticle'); const tr = te.getBoundingClientRect();
       r.style.left = q.x + 'px'; r.style.top = q.y + 'px'; r.style.width = r.style.height = Math.max(tr.width, tr.height) * 0.9 + 'px';
       const chip = A.el.querySelector('.atk-chip'); chip.style.left = mx + 'px'; chip.style.top = (my + (q.y > p.y ? 10 : -10)) + 'px';
+      clearOf(chip, ['#prompt.show', '#modalBack.show #modal', '.resp-pill', '.popover']);
     }
     // the attack marker goes as soon as the attacker or its target has left the field
     dropArrow(uid) { if (this.arrow && (this.arrow.a === uid || this.arrow.t === uid)) this.hideArrow(); if (this.atkUid === uid) this.atkUid = null; }
@@ -515,6 +533,8 @@
     findSup(iid) { const g = this.g; return g.p(0).supports.concat(g.p(1).supports).find(s => s.iid === iid); }
     onHover(e) {
       const g = this.g; if (!g) return;
+      // on a touch screen a tap while picking a target is the pick itself: no inspector over the prompt
+      if (NS.touch && (this.state === 'target' || (this.state === 'choose' && this.req && this.req.kind === 'unit'))) return hidePreview();
       const hc = e.target.closest('.hc');
       $$('.hc.tilt', this.root).forEach(x => { if (x !== hc) { x.classList.remove('tilt'); const n = x.querySelector('.nc'); if (n) n.style.transform = ''; } });
       if (hc) {
@@ -575,12 +595,19 @@
       }
       if (this.state === 'target') {
         const unit = e.target.closest('[data-unit]');
-        if (unit) { const t = this.targets.find(x => x.uid === unit.dataset.unit); if (t) { const a = this.pendingAttack.find(x => x.target === t); this.state = 'main'; return this.resolveMain(a); } }
-        return this.cancel();
+        if (unit) {
+          const t = this.targets.find(x => x.uid === unit.dataset.unit);
+          if (t) { const a = this.pendingAttack.find(x => x.target === t); this.state = 'main'; return this.resolveMain(a); }
+          const u = this.findUnit(unit.dataset.unit);
+          if (u && u.owner === this.viewPi) return this.hint('Pick one of your opponent\'s cards: the ones glowing red.');
+          if (u && !u.isLeader && !u.rested && g.house.attackRestedOnly) return this.hint(`${u.card.name} is standing. Only rested Characters can be attacked.`);
+          return this.hint('That card cannot be attacked right now. Pick one glowing red.');
+        }
+        return this.cancel(); // empty space: back out of the attack
       }
       if (this.state === 'choose' && this.req && this.req.kind === 'unit') {
         const unit = e.target.closest('[data-unit]');
-        if (unit) { const u = this.req.options.find(x => x.uid === unit.dataset.unit); if (u) return this.resolveChoice(u); }
+        if (unit) { const u = this.req.options.find(x => x.uid === unit.dataset.unit); if (u) return this.resolveChoice(u); return this.hint('That card is not one of the choices. Pick one glowing red.'); }
       }
     }
     label(a) {
@@ -639,8 +666,18 @@
       p.className = 'prompt show';
       p.innerHTML = `<span class="p-lead">${NS.icon('target')} ${esc(t)}</span>${optional ? `<button class="btn small" id="pSkip">${skipLabel || 'Skip'}</button>` : ''}`;
       if (optional) $('#pSkip').onclick = ev => { ev.stopPropagation(); onSkip(); };
+      this.updateArrow();
     }
-    hidePrompt() { $('#prompt').className = 'prompt'; }
+    hidePrompt() { $('#prompt').className = 'prompt'; this.updateArrow(); }
+    // a short line under the prompt saying why that click did nothing
+    hint(msg) {
+      const p = $('#prompt'); if (!p.classList.contains('show')) return this.toast(esc(msg));
+      let h = $('.p-hint', p);
+      if (!h) { h = document.createElement('span'); h.className = 'p-hint'; p.appendChild(h); }
+      h.textContent = msg; p.classList.remove('nudge'); void p.offsetWidth; p.classList.add('nudge');
+      clearTimeout(this._hintT); this._hintT = setTimeout(() => { if (h.isConnected) h.remove(); }, 3200);
+      NS.Audio.play('pass');
+    }
     resolveMain(a) {
       const r = this.mainResolve; this.mainResolve = null;
       this.state = 'idle'; this.acts = []; this.hidePrompt(); this.closePop();

@@ -812,6 +812,16 @@ body.narrow .modal-back.lb .modal { width: auto; }
 body.narrow .lb-row { grid-template-columns: 30px minmax(0, 1fr) 50px; font-size: 14px; }
 body.narrow .lb-row .lb-tier, body.narrow .lb-row .lb-wl { display: none; }
 
+/* why a click did nothing, under the prompt; the prompt gives a small shake */
+.prompt { flex-wrap: wrap; }
+.prompt .p-hint { flex-basis: 100%; font-size: 14px; font-weight: 700; color: #ffb3a6; }
+.prompt.nudge { animation: promptNudge .3s; }
+@keyframes promptNudge { 25% { transform: translateX(calc(-50% - 6px)); } 75% { transform: translateX(calc(-50% + 6px)); } }
+body.tiny .prompt .p-hint { font-size: 19px; }
+
+/* touch screens: the card inspector can be tapped to close it */
+body.touch #preview.show { pointer-events: auto; cursor: pointer; }
+
 /* ============================================================
    SMALL AND UPRIGHT SCREENS
    body.portrait  the 760-wide upright layout (js/main.js fit, js/ui.js boardLayout)

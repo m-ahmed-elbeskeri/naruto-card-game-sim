@@ -487,9 +487,14 @@
     // a player may start chains during a window, one after another
     async responseWindow(pi, win) {
       for (let guard = 0; guard < 6 && !this.over; guard++) {
+        if (win.kind === 'attack' && !this.attackLive(win.attack)) return; // nothing left to answer
         if (!await this.cutIn(pi, win)) return;
-        if (win.kind === 'attack' && win.attack.interrupted) return;
       }
+    }
+    // An attack can still be answered while it is going ahead: not interrupted, its attacker still on the field and its
+    // target still there. Once one of them is gone it fizzles, so no more response windows open for it.
+    attackLive(atk) {
+      return !atk.interrupted && (atk.attacker.isLeader || this.p(atk.pi).chars.includes(atk.attacker)) && (atk.target.isLeader || this.p(atk.target.owner).chars.includes(atk.target));
     }
 
     // ---------------- battle ----------------
@@ -501,7 +506,7 @@
       await this.emit('attack', { attacker, target, player: pi });
       if (!attacker.isLeader && !attacker.negated && NS.WHEN_ATTACKING[attacker.card.id]) await this.safe(() => NS.WHEN_ATTACKING[attacker.card.id](this.ctx(pi, attacker, { attack: atk })));
       await this.responseWindow(1 - pi, { kind: 'attack', attack: atk });
-      if (!atk.interrupted && !this.over) await this.responseWindow(pi, { kind: 'attack', attack: atk });
+      if (!this.over && this.attackLive(atk)) await this.responseWindow(pi, { kind: 'attack', attack: atk });
       const alive = attacker.isLeader || P.chars.includes(attacker);
       if (atk.interrupted) { this.say('The attack is interrupted!', 'support'); await this.emit('interrupted', { attack: atk }); return; }
       if (!alive) { await this.emit('fizzle', { attack: atk }); return; }
