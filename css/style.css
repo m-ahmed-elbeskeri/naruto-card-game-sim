@@ -1029,6 +1029,47 @@ body.portrait .cdk-acts button { width: 56px; height: 56px; }
 body.portrait .cdk-acts .ico { width: 26px; height: 26px; }
 body.narrow .cdp-cols { grid-template-columns: 1fr; }
 
+/* Deck Builder: the Leader card at the top of the deck, the Leader picker, the deck drawer on upright screens */
+.b-hint { padding: 0 14px 8px; font-size: 12px; color: var(--dim); }
+.dl-leader { display: flex; gap: 12px; align-items: flex-start; margin: 2px 0 10px; padding: 10px; background: #141418; border: 1px solid #2a2a30; border-left: 4px solid var(--cc); }
+.dl-lcard { flex: none; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s; }
+.dl-lcard:hover { transform: translateY(-3px); }
+.dl-linfo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dl-ltag { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
+.dl-linfo > b { font-family: var(--display); font-size: 22px; letter-spacing: 1px; text-transform: uppercase; line-height: 1.05; }
+.dl-lstats { font-size: 14px; font-weight: 700; color: #fff; }
+.dl-lstats em { margin: 0 4px 0 10px; font-style: normal; font-weight: 400; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.dl-lstats em:first-child { margin-left: 0; }
+.dl-ltext { font-size: 12.5px; line-height: 1.45; color: #cfcfd6; }
+.dl-ltext p { margin: 0 0 4px; }
+.dl-lpick { align-self: flex-start; margin-top: 2px; }
+.dl-lpick .ico { width: 14px; height: 14px; vertical-align: -2px; }
+.dl-lpick2 { display: block; margin: 10px auto 0; }
+.dl-card.is-leader span { background: var(--orange); color: #111; }
+.dl-barrow { display: flex; align-items: stretch; gap: 8px; }
+.dl-barrow .dl-bar { flex: 1; min-width: 0; }
+.dl-toggle, .dl-lmini { display: none; }
+.dl-toggle { align-items: center; gap: 8px; padding: 0 16px; cursor: pointer; color: #111; background: var(--orange); border: 0; font: 700 15px var(--display); letter-spacing: 1.5px; text-transform: uppercase; }
+.dl-toggle .ico { width: 18px; height: 18px; }
+.dl-lmini { flex: none; width: 46px; height: 46px; padding: 0; cursor: pointer; border-radius: 50%; border: 3px solid var(--cc); background-repeat: no-repeat; }
+.modal.lp { width: min(1060px, 96vw); }
+.lp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; max-height: 64vh; overflow-y: auto; margin: 10px 0 14px; padding-right: 4px; }
+.lp-item { display: flex; gap: 14px; padding: 12px; background: #121217; border: 1px solid #2a2a30; border-left: 4px solid var(--cc); }
+.lp-item.on { border-color: var(--orange); border-left-color: var(--cc); background: #1c150e; }
+.lp-item.off { opacity: .55; }
+.lp-card { flex: none; padding: 0; border: 0; background: none; cursor: pointer; transition: transform .15s; }
+.lp-card:not([disabled]):hover { transform: translateY(-3px); }
+.lp-card[disabled] { cursor: default; }
+.lp-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.lp-info > b { font-family: var(--display); font-size: 24px; letter-spacing: 1px; text-transform: uppercase; }
+.lp-info > small { font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.lp-cur { font-style: normal; font-weight: 700; font-size: 13px; color: var(--orange2); }
+.lp-warn { font-style: normal; font-size: 13px; color: #ff9a7a; }
+.lp-text { font-size: 13px; line-height: 1.45; color: #d4d4da; }
+.lp-text p { margin: 0 0 5px; }
+.lp-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.lp-acts .ico { width: 14px; height: 14px; vertical-align: -2px; }
+
 /* ============================================================
    SMALL AND UPRIGHT SCREENS
    body.portrait  the 760-wide upright layout (js/main.js fit, js/ui.js boardLayout)
@@ -1235,3 +1276,34 @@ body.portrait .cdk-body small, body.portrait .cdk-meta { font-size: 17px; }
 :is(body.portrait, body.tiny) #cTools .fb-row { flex-wrap: wrap; }
 :is(body.portrait, body.tiny) #cTools .c-sort button { font-size: 20px; padding: 14px 12px; }
 :is(body.portrait, body.tiny) #stage .c-pub { font-size: 20px; padding: 14px 16px; }
+
+/* --- Deck Builder on upright screens: the card pool full height, the deck in a drawer; phones on their side --- */
+body.portrait #screen-builder .wrap { grid-template-rows: minmax(0, 1fr) auto; }
+body.portrait #screen-builder.deck-open .wrap { grid-template-rows: minmax(0, 1fr); }
+body.portrait #screen-builder.deck-open .pool { display: none; }
+body.portrait #screen-builder:not(.deck-open) .decklist > :is(.dl-tabs, .dl-issue-list, .dl-list, .dl-btns2) { display: none !important; }
+body.portrait #screen-builder:not(.deck-open) .dl-lmini { display: block; }
+body.portrait .dl-toggle { display: flex; font-size: 22px; padding: 0 22px; }
+body.portrait .dl-toggle .ico { width: 26px; height: 26px; }
+body.portrait .dl-lmini { width: 64px; height: 64px; }
+body.portrait .dl-leader { padding: 14px; gap: 16px; }
+body.portrait .dl-lcard .nc { --w: 150px !important; }
+body.portrait .dl-ltag { font-size: 15px; }
+body.portrait .dl-linfo > b { font-size: 32px; }
+body.portrait .dl-lstats { font-size: 21px; }
+body.portrait .dl-lstats em { font-size: 15px; }
+body.portrait .dl-ltext { font-size: 19px; }
+body.portrait #stage .dl-lpick { font-size: 19px; padding: 12px 16px; }
+body.portrait .dl-grid .dl-card .nc { --w: 150px !important; }
+body.portrait .dl-tabs button { font-size: 20px; padding: 12px 18px; }
+body.portrait .dl-issues, body.portrait .dl-legal { font-size: 17px; }
+body.portrait .modal.lp { width: 96vw; }
+body.portrait .lp-grid { grid-template-columns: 1fr; max-height: 70vh; }
+body.narrow .lp-item { flex-direction: column; align-items: center; text-align: center; }
+body.narrow .lp-acts { justify-content: center; }
+body.tiny:not(.portrait) #screen-builder .wrap { grid-template-columns: minmax(0, 1fr) 560px; }
+body.tiny:not(.portrait) .dl-leader .dl-ltext { display: none; }
+body.tiny:not(.portrait) .dl-linfo > b { font-size: 28px; }
+body.tiny:not(.portrait) .dl-ltag, body.tiny:not(.portrait) .dl-lstats { font-size: 16px; }
+body.tiny:not(.portrait) #stage .dl-lpick { font-size: 18px; padding: 10px 14px; }
+body.tiny .b-hint { display: none; }

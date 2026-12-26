@@ -1360,6 +1360,6 @@
     const pk = el.closest('[data-note]');
     if (card) showPreview(card, e, pk ? pk.dataset.note : '');
   });
-  NS.View = { cardHTML, backHTML, artCSS, portraitCSS, textPanel, showPreview, hidePreview, modal, esc, CHAKRA_CARD, SUMMON_CARD, chakraCard, summonCard };
+  NS.View = { cardHTML, backHTML, artCSS, portraitCSS, textPanel, kwHTML, showPreview, hidePreview, modal, esc, CHAKRA_CARD, SUMMON_CARD, chakraCard, summonCard };
   NS.GameUI = GameUI;
 })();

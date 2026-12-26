@@ -15,6 +15,7 @@
     $('#screen-' + id).classList.add('active');
     document.body.classList.toggle('in-game', id === 'game');
     document.body.classList.toggle('on-title', id === 'title');
+    if (NS.fit) NS.fit(); // the game table is always 1600 x 900; other screens may use a taller page
     const tv = document.getElementById('tVideo');
     if (tv && tv.src) { if (id === 'title') tv.play().catch(() => { }); else tv.pause(); }
     if (id !== 'game') {
@@ -432,6 +433,7 @@
   // nothing; "Saved" decks are the ones in the Decks library.
   let deck = null, savedAs = ''; // savedAs: the deck as last saved (JSON), to show unsaved changes
   let dTab = store.get('builder.tab', 'list');
+  let deckOpen = false; // upright screens: the deck shown full height in place of the card pool
   const newDeck = () => ({ id: 'd' + Date.now(), name: 'My Deck', leader: 'N-001', cards: {} });
   const deckTotal = d => Object.values(d.cards).reduce((a, b) => a + b, 0);
   const isDirty = () => JSON.stringify(deck) !== savedAs;
@@ -445,10 +447,8 @@
   function renderBuilder() { renderBuilderTop(); renderPool(); renderDeckPanel(); }
   function renderBuilderTop() {
     const H = NS.house;
-    $('#bFilters').innerHTML = `<div class="fb-leaders"><span class="fb-lbl">Leader</span>${NS.Cards.leaders().filter(l => NS.Cards.poolFor(l.color).length).map(l => `<button class="lead-chip ${deck.leader === l.id ? 'on' : ''}" data-l="${l.id}" style="--cc:${l.color === 'red' ? 'var(--red)' : 'var(--blue)'}"><i style="${NS.View.portraitCSS(l, 1.7)}"></i>${esc(l.name)}<small>${l.color}</small></button>`).join('')}
-      <span class="fb-hint">${NS.touch ? 'Tap a card to add a copy' : 'Click a card to add a copy, right-click to take one out, (i) for details. / searches, Ctrl+K searches everything'} · ${H.deckSize} cards, up to ${H.copyLimit} of each</span></div>`
-      + filterBar(bF, NS.Cards.poolFor(NS.Cards.byId[deck.leader].color), { deck: true });
-    $$('[data-l]', $('#bFilters')).forEach(b => b.onclick = () => changeLeader(b.dataset.l));
+    $('#bFilters').innerHTML = filterBar(bF, NS.Cards.poolFor(NS.Cards.byId[deck.leader].color), { deck: true })
+      + `<div class="fb-hint b-hint">${NS.touch ? 'Tap a card to add a copy' : 'Click a card to add a copy, right-click to take one out, (i) for details. / searches, Ctrl+K searches everything'} · ${H.deckSize} cards, up to ${H.copyLimit} of each</div>`;
     const q = bindFilterBar($('#bFilters'), bF, 'builder', renderPool);
     q.addEventListener('keydown', e => { if (e.key === 'Enter') { const first = $('#bPool [data-id]'); if (first) addCard(first.dataset.id); } }); // Enter adds the first match
   }
@@ -459,6 +459,31 @@
     deck.leader = id; gone.forEach(k => { delete deck.cards[k]; });
     NS.Audio.play('click'); renderBuilder();
     if (n) toast(`${n} card${n > 1 ? 's' : ''} of the other color taken out`);
+  }
+  const colorVar = c => `var(--${c === 'red' ? 'red' : c === 'blue' ? 'blue' : 'green'})`;
+  const leaderTag = L => `${L.color} · ${L.retail ? esc(L.retail) + ' retail' : 'demo deck'}`;
+  // the Leader picker: every Leader as a card, with its ability, and what changing to it would take out of the deck
+  function pickLeader() {
+    const cur = NS.Cards.byId[deck.leader];
+    const close = NS.View.modal(`<h2>Choose your Leader</h2><p>The Leader sets the deck's color: only cards of that color can go in.</p>
+      <div class="lp-grid">${NS.Cards.leaders().map(l => {
+        const pool = NS.Cards.poolFor(l.color).length, on = l.id === deck.leader;
+        const out = l.color === cur.color ? 0 : Object.entries(deck.cards).filter(([k]) => NS.Cards.byId[k] && NS.Cards.byId[k].color !== l.color).reduce((a, e) => a + e[1], 0);
+        const note = on ? '<em class="lp-cur">Current Leader</em>' : !pool ? `<em class="lp-warn">No ${l.color} cards revealed yet</em>` : out ? `<em class="lp-warn">Changes the color: ${out} card${out > 1 ? 's' : ''} come out</em>` : '';
+        return `<div class="lp-item${on ? ' on' : ''}${pool ? '' : ' off'}" style="--cc:${colorVar(l.color)}">
+          <button class="lp-card" data-pick="${l.id}" data-id="${l.id}" ${pool ? '' : 'disabled'} aria-label="Choose ${esc(l.name)}">${NS.View.cardHTML(l, { w: 170 })}</button>
+          <div class="lp-info"><b>${esc(l.name)}</b><small>${leaderTag(l)} · Life ${l.life}</small>${note}
+          <div class="lp-text">${(l.text || []).map(t => `<p>${NS.View.kwHTML(t, 'kw')}</p>`).join('')}</div>
+          <div class="lp-acts">${pool && !on ? `<button class="btn small primary" data-pick="${l.id}">Choose</button>` : ''}<button class="btn small ghost" data-card-page="${l.id}">${NS.icon('info')} Card page</button></div></div></div>`;
+      }).join('')}</div>
+      <div class="row-btns"><button class="btn ghost" id="lpX">Close</button></div>`, m => {
+      m.addEventListener('click', e => {
+        const p = e.target.closest('[data-pick]'), i = e.target.closest('[data-card-page]');
+        if (p && !p.disabled) { close(); changeLeader(p.dataset.pick); } else if (i) { close(); openCard(i.dataset.cardPage); }
+      });
+      if (!NS.touch) m.addEventListener('mousemove', e => { const it = e.target.closest('.lp-card'); if (it) NS.View.showPreview(NS.Cards.byId[it.dataset.id], e); else NS.View.hidePreview(); });
+      $('#lpX', m).onclick = () => close();
+    }, 'lp');
   }
   function addCard(id) {
     const H = NS.house, q = deck.cards[id] || 0, c = NS.Cards.byId[id];
@@ -517,14 +542,21 @@
     const sorted = l => l.slice().sort((a, b) => a[0].name.localeCompare(b[0].name) || a[0].id.localeCompare(b[0].id));
     const row = ([c, n]) => `<div class="dl-row" style="--cc:${c.color === 'red' ? 'var(--red)' : 'var(--blue)'}" data-id="${c.id}"><i class="dl-art" style="${NS.View.artCSS(c.art)}"></i><button class="dl-name" data-info="${c.id}">${esc(c.name)} <small>${c.id} · POW ${c.pow}${c.support ? ` · ${esc(c.support.name)} (${c.support.cost})` : ''}</small></button><span class="dl-q"><button data-dec="${c.id}" aria-label="Take one out">${NS.icon('minus')}</button><b>${n}</b><button data-inc="${c.id}" ${n >= H.copyLimit || total >= H.deckSize ? 'disabled' : ''} aria-label="Add one">${NS.icon('plus')}</button></span></div>`;
     const group = (title, list) => list.length ? `<div class="dl-head">${title} <b>${cnt(list)}</b></div>` + sorted(list).map(row).join('') : '';
-    const empty = `<div class="dl-empty">${NS.touch ? 'Tap cards above to add them,' : 'Click cards to add them,'} or press <b>Auto-fill</b> to complete the deck at random.</div>`;
+    const empty = `<div class="dl-empty">${NS.touch ? 'Tap cards to add them,' : 'Click cards to add them,'} or press <b>Auto-fill</b> to complete the deck at random.</div>`;
+    const leader = `<div class="dl-head">Leader</div><div class="dl-leader" style="--cc:${colorVar(L.color)}">
+      <button class="dl-lcard" data-info="${L.id}" data-id="${L.id}" aria-label="${esc(L.name)}: card page">${NS.View.cardHTML(L, { w: 96 })}</button>
+      <div class="dl-linfo"><small class="dl-ltag">${leaderTag(L)}</small><b>${esc(L.name)}</b>
+        <span class="dl-lstats"><em>Life</em> ${L.life}<em>POW</em> ${L.pow}<em>DMG</em> ${L.dmg}</span>
+        <div class="dl-ltext">${(L.text || []).map(t => `<p>${NS.View.kwHTML(t, 'kw')}</p>`).join('')}</div>
+        <button class="btn small dl-lpick" data-leader-pick>${NS.icon('swap')} Change Leader</button></div></div>`;
     const body = dTab === 'stats' ? statsHTML(rows, total)
-      : dTab === 'cards' ? (rows.length ? `<div class="dl-grid">${sorted(rows).map(([c, n]) => `<button class="dl-card" data-info="${c.id}">${NS.View.cardHTML(c, { w: 92 })}<span>×${n}</span></button>`).join('')}</div>` : empty)
-        : group('Characters', rows.filter(r => r[0].type === 'character')) + group('EX Characters', rows.filter(r => r[0].type === 'ex')) + (rows.length ? '' : empty);
+      : dTab === 'cards' ? `<div class="dl-grid"><button class="dl-card is-leader" data-info="${L.id}" data-id="${L.id}">${NS.View.cardHTML(L, { w: 92 })}<span>Leader</span></button>${sorted(rows).map(([c, n]) => `<button class="dl-card" data-info="${c.id}" data-id="${c.id}">${NS.View.cardHTML(c, { w: 92 })}<span>×${n}</span></button>`).join('')}</div>${rows.length ? '' : empty}<button class="btn small dl-lpick dl-lpick2" data-leader-pick>${NS.icon('swap')} Change Leader</button>`
+        : leader + group('Characters', rows.filter(r => r[0].type === 'character')) + group('EX Characters', rows.filter(r => r[0].type === 'ex')) + (rows.length ? '' : empty);
     const saved = customDecks().some(s => s.id === deck.id), dirty = isDirty();
     const state = !dirty ? 'Saved' : saved ? 'Unsaved changes' : 'Draft · not saved yet';
-    $('#bDeck').innerHTML = `<div class="dl-top"><input id="dlName" value="${esc(deck.name)}" maxlength="28" aria-label="Deck name"><span class="dl-dirty ${dirty ? 'on' : ''}" title="Your work is kept in this browser as you go. Save puts the deck in your Decks library.">${state}</span></div>
-      <div class="dl-bar ${total === H.deckSize ? 'full' : ''}"><i style="width:${Math.min(100, total / H.deckSize * 100).toFixed(1)}%"></i><span>${total} / ${H.deckSize} cards</span></div>
+    $('#screen-builder').classList.toggle('deck-open', deckOpen);
+    $('#bDeck').innerHTML = `<div class="dl-top"><button class="dl-lmini" data-open-deck style="${NS.View.portraitCSS(L, 1.7)};--cc:${colorVar(L.color)}" aria-label="Show the deck"></button><input id="dlName" value="${esc(deck.name)}" maxlength="28" aria-label="Deck name"><span class="dl-dirty ${dirty ? 'on' : ''}" title="Your work is kept in this browser as you go. Save puts the deck in your Decks library.">${state}</span></div>
+      <div class="dl-barrow"><div class="dl-bar ${total === H.deckSize ? 'full' : ''}"><i style="width:${Math.min(100, total / H.deckSize * 100).toFixed(1)}%"></i><span>${total} / ${H.deckSize} cards${errs.length ? '' : ' · legal'}</span></div><button class="dl-toggle" data-open-deck aria-expanded="${deckOpen}">${deckOpen ? `${NS.icon('grid')} Cards` : `${NS.icon('list')} Deck`}</button></div>
       <div class="dl-tabs" role="tablist">${[['list', 'List'], ['cards', 'Cards'], ['stats', 'Stats']].map(([k, l]) => `<button role="tab" data-tab="${k}" class="${dTab === k ? 'on' : ''}">${l}</button>`).join('')}
         ${errs.length ? `<button class="dl-issues" id="dIssues" aria-expanded="false">${NS.icon('alert')} ${errs.length} issue${errs.length > 1 ? 's' : ''}</button>` : `<span class="dl-legal">${NS.icon('check')} Legal deck</span>`}</div>
       <div class="dl-issue-list" id="dIssueList" hidden>${errs.map(e => `<div>${esc(e)}</div>`).join('')}</div>
@@ -638,6 +670,8 @@
     });
     $('#bPool').addEventListener('contextmenu', e => { const it = e.target.closest('[data-id]'); if (!it) return; e.preventDefault(); removeCard(it.dataset.id); });
     $('#bDeck').addEventListener('click', e => {
+      if (e.target.closest('[data-leader-pick]')) return pickLeader();
+      if (e.target.closest('[data-open-deck]')) { deckOpen = !deckOpen; NS.Audio.play('click'); return renderDeckPanel(); }
       const info = e.target.closest('[data-info]'), inc = e.target.closest('.dl-row [data-inc]'), dec = e.target.closest('.dl-row [data-dec]');
       if (dec) removeCard(dec.dataset.dec); else if (inc) addCard(inc.dataset.inc); else if (info) openCard(info.dataset.info);
     });

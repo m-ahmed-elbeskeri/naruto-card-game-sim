@@ -28,13 +28,16 @@
 
   // The stage is a fixed-size page scaled to the window. Wide screens get the 1600 x 900 table; tall screens (phones
   // held upright, tablets in portrait) get a 760-wide column whose height follows the screen, whichever shows the
-  // game larger. Small stages (phones) get bigger text and buttons through body.tiny.
+  // game larger. Small stages (phones) get bigger text and buttons through body.tiny. Away from the game table, a
+  // squarer wide screen (a tablet on its side, 4:3 or 16:10) gets a taller page, up to 1600 x 1200, so menus, the
+  // Deck Builder and the card lists use the whole screen instead of sitting in a 16:9 box.
   function fit() {
     const W = window.innerWidth, H = window.innerHeight;
     const pH = Math.max(1300, Math.min(2000, Math.round(760 * H / W / 20) * 20)); // steps of 20: a phone's address bar sliding in and out moves it less often
-    const sL = Math.min(W / 1600, H / 900), sP = Math.min(W / 760, H / pH);
+    const lH = document.body.classList.contains('in-game') ? 900 : Math.max(900, Math.min(1200, Math.round(1600 * H / W / 20) * 20));
+    const sL = Math.min(W / 1600, H / lH), sP = Math.min(W / 760, H / pH);
     const portrait = sP > sL * 1.15;
-    const sw = portrait ? 760 : 1600, sh = portrait ? pH : 900, s = portrait ? sP : sL;
+    const sw = portrait ? 760 : 1600, sh = portrait ? pH : lH, s = portrait ? sP : sL;
     const changed = NS.portrait !== portrait || NS.stageH !== sh;
     NS.stageScale = s; NS.stageW = sw; NS.stageH = sh; NS.portrait = portrait;
     const st = document.getElementById('stage');
@@ -65,7 +68,7 @@
     const pv = document.getElementById('preview');
     pv.addEventListener('click', e => { e.stopPropagation(); if (!pv._lock && NS.View) NS.View.hidePreview(true); });
     NS.Cards.build();
-    fit();
+    fit(); NS.fit = fit;
     window.addEventListener('resize', fit);
     NS.FX.init();
     NS.settings.applyFx();
