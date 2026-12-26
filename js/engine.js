@@ -68,13 +68,14 @@
     async choose(req) {
       if (this.aborted) throw new Error('aborted');
       if (!req.options || !req.options.length) return null;
-      return this.decide(req.options, () => this.p(req.player).controller.choose(this, req), r => req.options.indexOf(r));
+      return this.decide(req.options, () => this.p(req.player).controller.choose(this, req), r => req.options.indexOf(r), null, { kind: 'choose', pi: req.player, x: req });
     }
-    // every controller decision goes through here: logged as an option index, or replayed from a log
-    async decide(options, ask, toIdx, fromIdx) {
+    // every controller decision goes through here: logged as an option index, or replayed from a log.
+    // ctx = { kind, pi, x }: what the controller would be asked (main / respond / choose), for the replay viewer
+    async decide(options, ask, toIdx, fromIdx, ctx) {
       if (this.aborted) throw new Error('aborted');
       if (this.replay && this.rp < this.replay.length) {
-        if (this.onStep) await this.onStep(); // replay viewer: step-by-step playback
+        if (this.onStep) await this.onStep(ctx); // replay viewer: step-by-step playback
         const k = this.replay[this.rp++];
         this.log.push(k);
         return fromIdx ? fromIdx(k) : (k < 0 ? null : options[k]);
@@ -276,7 +277,7 @@
         const endIdx = acts.length - 1;
         const a = await this.decide(acts, () => P.controller.takeMain(this, pi, acts),
           r => { if (r.kind === 'end') return endIdx; const k = acts.findIndex(x => sameAct(x, r)); return k < 0 ? -2 : k; },
-          k => k === -1 ? null : k === -2 || !acts[k] ? { kind: 'illegal' } : acts[k]);
+          k => k === -1 ? null : k === -2 || !acts[k] ? { kind: 'illegal' } : acts[k], { kind: 'main', pi, x: acts });
         if (a && a.kind === 'illegal') { this.say('That action is no longer legal.', 'sys'); continue; }
         if (!a || a.kind === 'end') break;
         await this.doAction(pi, a);
@@ -480,7 +481,8 @@
       const opts = this.cutIns(pi, win);
       if (!opts.length) return null;
       const P = this.p(pi);
-      const pick = await this.decide(opts, () => P.controller.respond(this, pi, Object.assign({ options: opts }, win)), r => opts.indexOf(r));
+      const ask = Object.assign({ options: opts }, win);
+      const pick = await this.decide(opts, () => P.controller.respond(this, pi, ask), r => opts.indexOf(r), null, { kind: 'respond', pi, x: ask });
       if (pick) await this.activateSupport(pi, pick, win);
       return pick;
     }

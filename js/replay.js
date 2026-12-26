@@ -84,7 +84,7 @@
       const ui = new NS.GameUI({ humans: [false, false], view: this.view, replay: this, reveal: true });
       const ctl = { takeMain: () => this.tail(), respond: () => this.tail(), choose: () => this.tail() };
       const g = k ? newGame(rec, { ui, controllers: [ctl, ctl], decks: [[], []] }) : newGame(rec, { ui, controllers: [ctl, ctl], replay: rec.log.slice() });
-      g.onStep = () => this.step(g);
+      g.onStep = ctx => this.step(g, ctx);
       ui.setGame(g);
       NS.Screens.setGame(g, ui);
       this.g = g; this.ui = ui; this.turn = k; this.sinceTurn = 0; this.done = false;
@@ -100,11 +100,34 @@
       this.sinceTurn++; this.events++;
       if (!this.playing) await this.hold(g);
     }
-    // the engine asks here before each recorded decision: "next" stops at the first one after something happened
-    async step(g) {
+    // the engine asks here before each recorded decision: "next" stops at the first one after something happened.
+    // With the coach on, playback stops at every decision and the Hokage bot's view of it is shown.
+    async step(g, ctx) {
       if (g !== this.g) throw STOP;
-      if (this.stepping && this.events > 0) { this.stepping = false; this.playing = false; this.bar(); }
-      if (!this.playing) await this.hold(g);
+      this.ctx = ctx || null;
+      if (this.coach && ctx) { this.stepping = false; this.playing = false; this.bar(); this.analyze(); }
+      else if (this.stepping && this.events > 0) { this.stepping = false; this.playing = false; this.bar(); }
+      if (!this.playing) { this.atStep = true; try { await this.hold(g); } finally { this.atStep = false; } }
+    }
+    // what the Hokage bot would play at the decision about to be made, next to what was played
+    async analyze() {
+      const g = this.g, c = this.ctx;
+      if (!g || !c || !this.ui || !NS.AZ || !NS.AZ.advise) return;
+      const id = this.aid = (this.aid || 0) + 1, k = g.replay ? g.replay[g.rp] : undefined;
+      const played = k === undefined ? undefined : c.kind === 'main' ? (k < 0 || !c.x[k] ? null : c.x[k]) : k < 0 ? null : c.x.options[k];
+      this.ui.showAdvice({ pending: true });
+      const r = await NS.AZ.advise(g, c.kind, c.pi, c.x, 2000);
+      if (id !== this.aid || g !== this.g || this.ctx !== c) return;
+      if (!r) return this.ui.showAdvice({ error: 'The Hokage bot could not run in this browser.' });
+      this.ui.showAdvice({ res: r, cur: c, played });
+    }
+    toggleCoach() {
+      this.coach = !this.coach;
+      if (!this.coach) { this.aid = (this.aid || 0) + 1; if (this.ui) this.ui.closeAdvice(); }
+      else if (this.atStep && this.ctx) this.analyze();
+      else if (this.playing) this.ui.toast('Coach on: playback stops at the next decision');
+      else this.next();
+      this.bar();
     }
     hold(g) { return new Promise((res, rej) => { this.waiter = { res, rej, g }; }); }
     release() { const w = this.waiter; this.waiter = null; if (w) w.res(); }
@@ -150,6 +173,7 @@
       if (e.key === ' ') { e.preventDefault(); this.playing ? this.pause() : this.play(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? this.jump(this.turn + 1) : this.next(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); this.prev(); }
+      else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); this.toggleCoach(); }
     }
     async exit() {
       if (S !== this) return;
@@ -175,6 +199,7 @@
           <input type="range" class="rb-range" min="0" step="1">
           <span class="rb-at"></span>
           <button class="iconbtn rb-speed" data-a="speed" title="Animation speed"></button>
+          <button class="iconbtn rb-coach" data-a="coach" title="Coach: stop at every decision and show what the Hokage bot would play (C)">${NS.icon('bulb')}</button>
           <button class="iconbtn" data-a="flip" title="Swap sides">${NS.icon('swap')}</button>
           <button class="iconbtn" data-a="exit" title="Leave the replay">${NS.icon('close')}</button>`;
         $('#screen-game').appendChild(b);
@@ -182,7 +207,7 @@
           const a = e.target.closest('[data-a]'); if (!a || S !== this) return;
           NS.Audio.play('click');
           ({ restart: () => this.jump(0), prev: () => this.prev(), play: () => (this.playing ? this.pause() : this.play()), next: () => this.next(),
-            nextTurn: () => this.jump(this.turn + 1), speed: () => { NS.settings.cycleSpeed(); this.bar(); }, flip: () => this.flip(), exit: () => this.exit() })[a.dataset.a]();
+            nextTurn: () => this.jump(this.turn + 1), speed: () => { NS.settings.cycleSpeed(); this.bar(); }, flip: () => this.flip(), coach: () => this.toggleCoach(), exit: () => this.exit() })[a.dataset.a]();
         };
         const r = $('.rb-range', b);
         r.oninput = () => { $('.rb-at', b).textContent = label(+r.value, this.sc.turns.length); };
@@ -194,6 +219,7 @@
       $('.rb-play', b).innerHTML = NS.icon(this.playing ? 'pause' : 'play');
       $('.rb-speed', b).textContent = { slow: '0.7x', normal: '1x', fast: '2x', turbo: '6x' }[NS.settings.speed] || '1x';
       b.querySelector('[data-a="nextTurn"]').disabled = this.turn >= N;
+      b.querySelector('[data-a="coach"]').classList.toggle('on', !!this.coach);
       b.classList.toggle('busy', !!busy);
     }
   }
@@ -201,6 +227,7 @@
   function clearFx() {
     document.querySelectorAll('.cutin, .phase-banner, .speedlines, .atk-overlay, .outcome, .afterimage, .resp-pill, .float-text').forEach(e => e.remove());
     const mb = $('#modalBack'); if (mb) mb.className = 'modal-back';
+    const adv = $('#advice'); if (adv) adv.classList.remove('show');
     if (NS.FXGL && NS.FXGL.stop) NS.FXGL.stop();
   }
 

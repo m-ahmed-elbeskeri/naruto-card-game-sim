@@ -238,6 +238,11 @@
     }
     setGame(g) {
       this.g = g; this.t0 = Date.now(); this.stats = [0, 1].map(() => ({ dmg: 0, sum: 0, lost: 0, sup: 0, atk: 0 }));
+      if (this.opts.practice) {
+        this.snaps = this.snaps || []; this.marks = this.marks || [];
+        const snap = g.snapshot, ui = this;
+        g.snapshot = function () { const s = snap.call(this); const at = this.log.length; if (!ui.snaps.some(x => x.at === at)) ui.snaps.push({ s: JSON.parse(JSON.stringify(s)), at }); return s; };
+      }
       // get the light layer ready (shaders, buffers, card art) while the opening banner plays, not during the first effect
       if (NS.FXGL && NS.FXGL.warm) setTimeout(() => { if (this.g === g) NS.FXGL.warm([...new Set(g.players.flatMap(P => P.deck.concat(P.hand).map(c => c.card).concat(P.leader.card)))]); }, 500);
     }
@@ -267,6 +272,7 @@
         <div id="layer"></div>
         <div class="center-band"><div class="turn-chip" id="turnChip">—</div><div class="phase-dots" id="phaseDots"><span data-p="refresh">REFRESH</span><span data-p="draw">DRAW</span><span data-p="main">MAIN</span><span data-p="end">END</span></div><button class="end-btn" id="endBtn" disabled>End Turn</button></div>
         <div class="topbtns"><button class="iconbtn" id="logBtn" title="Battle log">${NS.icon('menu')}</button><button class="iconbtn" id="sndBtn" title="Music">${NS.icon('music')}</button><button class="iconbtn" id="spdBtn" title="Animation speed">${NS.icon('fast')}</button><button class="iconbtn" id="quitBtn" title="Quit">${NS.icon('close')}</button></div>
+        <div class="practice-btns" id="practiceBtns" hidden><button class="btn small" id="undoBtn" title="Take back your last action (Ctrl+Z)">${NS.icon('undo')} Undo</button><button class="btn small" id="hintBtn" title="What would the Hokage bot do here? (H)">${NS.icon('bulb')} Hint</button></div>
         <div class="logpanel panel" id="logPanel"><h3>Battle Log</h3><div class="logbody" id="logBody"></div></div>
         <div class="toast-log" id="toastLog"></div>
         <div class="prompt" id="prompt"></div>`;
@@ -275,6 +281,9 @@
         if (this.state === 'main' && this.acts.some(a => a.kind === 'end')) { NS.Audio.play('pass'); this.resolveMain({ kind: 'end' }); }
       };
       $('#logBtn').onclick = () => $('#logPanel').classList.toggle('open');
+      $('#practiceBtns').hidden = !this.opts.practice;
+      $('#undoBtn').onclick = () => this.undo();
+      $('#hintBtn').onclick = () => this.hintMove();
       $('#sndBtn').onclick = () => { NS.Audio.setMusic(!NS.Audio.musicOn); NS.settings.save({ music: NS.Audio.musicOn }); };
       $('#spdBtn').onclick = () => { NS.settings.cycleSpeed(); this.toast(`Animation speed: ${NS.settings.speed}`); };
       $('#quitBtn').onclick = () => this.opts.replay ? this.opts.replay.exit() : NS.Screens.confirmQuit();
@@ -295,6 +304,11 @@
         R.addEventListener('mouseleave', hidePreview);
         R.addEventListener('click', e => { const u = ui(); if (u) u.onClick(e); });
         R.addEventListener('contextmenu', e => { e.preventDefault(); const u = ui(); if (u) u.cancel(); });
+        document.addEventListener('keydown', e => {
+          const u = ui(); if (!u || !u.opts.practice || !$('#screen-game.active') || /INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) return;
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); u.undo(); }
+          else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'h') u.hintMove();
+        });
       }
     }
     // put the playmat zones and the turn band where the current layout has them (see boardLayout)
@@ -330,6 +344,7 @@
       setTimeout(() => t.remove(), 3100);
     }
     onLog(msg, cls) {
+      if (this.quiet) return;
       const b = $('#logBody'); if (!b) return;
       const d = document.createElement('div'); d.className = cls || ''; d.textContent = msg;
       b.appendChild(d); b.scrollTop = b.scrollHeight;
@@ -714,7 +729,8 @@
       const close = modal(`<h2>${esc(P.name)} — Trash (${P.trash.length})</h2><div class="cards-row">${P.trash.slice().reverse().map(c => cardHTML(c.card, { w: 150 })).join('') || '<i>Empty</i>'}</div><div class="row-btns"><button class="btn small" id="mc">Close</button></div>`, m => { $('#mc', m).onclick = () => close(); });
     }
 
-    async ensureView(pi) {
+    async ensureView(pi, main) {
+      if (this.opts.practice) { if (main && this.viewPi !== pi) { this.viewPi = pi; hidePreview(); this.render({ noFlip: true }); } return; }
       if (!this.opts.hotseat || this.viewPi === pi) return;
       hidePreview();
       const h = $('#handoff');
@@ -726,21 +742,112 @@
       this.render({ noFlip: true });
     }
 
+    // a human is being asked something: remember what (for hints), and end a quiet rebuild
+    wake(cur) {
+      this.cur = cur; this.closeAdvice();
+      if (this.quiet) { this.quiet = false; this.render({ noFlip: true }); }
+    }
+    // Practice: take back the last main-phase action (and everything answered since). The game is rebuilt from the
+    // position at the start of that turn and the decisions before the action are played again without animation.
+    async undo() {
+      const g = this.g;
+      if (!g || !this.opts.practice || this.quiet) return;
+      if (g.over) return this.toast('The game is over. Start a new one from the menu.');
+      const here = g.log.length, marks = this.marks.filter(m => m < here);
+      if (!marks.length) return this.toast('Nothing to undo yet');
+      const target = marks[marks.length - 1], log = g.log.slice(0, target);
+      const base = this.snaps.filter(x => x.at <= target).pop() || null;
+      this.marks = marks.slice(0, -1);
+      this.snaps = this.snaps.filter(x => base && x.at <= base.at);
+      this.dismiss(); this.hideArrow(); g.abort();
+      const ng = new NS.Game(Object.assign({}, g.opts, { ui: this, replay: base ? log.slice(base.at) : log.slice() }));
+      if (base) ng.log = log.slice(0, base.at);
+      this.quiet = true;
+      this.setGame(ng); NS.Screens.setGame(ng, this);
+      const d = document.createElement('div'); d.className = 'sys'; d.textContent = '— Undone: back to before the last action —';
+      const lb = $('#logBody'); if (lb) { lb.appendChild(d); lb.scrollTop = lb.scrollHeight; }
+      NS.Audio.play('pass');
+      (base ? ng.resume(JSON.parse(JSON.stringify(base.s)), log.slice(base.at)) : ng.start()).catch(() => { });
+    }
+    // Practice: ask the Hokage bot what it would do at the decision in front of you
+    async hintMove() {
+      const c = this.cur, g = this.g;
+      if (!g || !c || g.over || !NS.AZ || !NS.AZ.advise) return;
+      const id = this.adviceId = (this.adviceId || 0) + 1;
+      this.showAdvice({ pending: true });
+      const r = await NS.AZ.advise(g, c.kind, c.pi, c.x, 1500);
+      if (id !== this.adviceId || this.cur !== c) return;
+      if (!r) return this.showAdvice({ error: 'The Hokage bot could not run in this browser.' });
+      this.showAdvice({ res: r, cur: c, act: c.kind === 'main' && this.state === 'main' ? a => { this.closeAdvice(); this.resolveMain(a); } : null });
+    }
+    // a readable name for one option of a decision
+    optLabel(cur, o) {
+      const g = this.g, pi = cur.pi, nm = u => (u.isLeader ? `${g.p(u.owner).name}'s Leader` : u.card.name) + (u.owner !== pi && !u.isLeader ? ' (opponent)' : '');
+      if (cur.kind === 'main') {
+        const a = o; if (!a) return 'End turn';
+        switch (a.kind) {
+          case 'summon': return `Summon ${a.card.card.name}`;
+          case 'ex': return `EX summon ${a.card.card.name}`;
+          case 'set': return `Set ${a.card.card.name} face-down`;
+          case 'support': return `${a.sup.card.support.name} (${a.sup.card.name}${a.fromHand ? ', from hand' : ''})`;
+          case 'leaderAbility': return `Leader: ${NS.LEADER[g.p(pi).leader.card.id].label}`;
+          case 'recovery': return 'Recovery (refill Chakra)';
+          case 'charAbility': return `${a.unit.card.name}: ${NS.ABILITY[a.unit.card.id].label}`;
+          case 'attack': return `${nm(a.attacker)} attacks ${nm(a.target)}`;
+          case 'end': return 'End turn';
+        }
+        return a.kind;
+      }
+      if (cur.kind === 'respond') return o ? `${o.card.support.name} (${o.card.name})` : 'No response';
+      if (o == null) return 'None';
+      if (o === 'keep') return 'Keep hand';
+      if (o === 'mulligan') return 'Mulligan';
+      if (typeof o === 'object' && (o.uid || o.isLeader)) return nm(o);
+      if (typeof o === 'object' && o.card) return o.card.name;
+      return String(o);
+    }
+    // the advice panel: o = { pending } | { error } | { res, cur, act, played }
+    showAdvice(o) {
+      let el = $('#advice');
+      if (!el) { el = document.createElement('div'); el.id = 'advice'; el.className = 'advice'; document.body.appendChild(el); }
+      const head = (t, w) => `<div class="adv-head">${NS.icon('bulb')}<span>${t}</span>${w != null ? `<em title="The bot's estimate for this option">Win chance ${Math.round(w * 100)}%</em>` : ''}<button class="adv-x" aria-label="Close">${NS.icon('close')}</button></div>`;
+      if (o.pending) el.innerHTML = head('The Hokage bot is thinking…') + '<div class="adv-wait"><i></i><i></i><i></i></div>';
+      else if (o.error) el.innerHTML = head(esc(o.error));
+      else {
+        const { res, cur } = o, top = res.cands[0], merged = [];
+        for (const c of res.cands) { const l = this.optLabel(cur, c.ret), m = merged.find(x => x.label === l); if (m) { m.share += c.share; m.rets.push(c.ret); } else merged.push({ label: l, share: c.share, rets: [c.ret] }); }
+        merged.sort((a, b) => b.share - a.share);
+        const rows = merged.slice(0, 4), playedIdx = o.played !== undefined ? merged.findIndex(c => c.rets.includes(o.played)) : -1;
+        el.innerHTML = head(res.cands.length < 2 ? 'Only one choice here' : 'The Hokage bot would play', top && top.win)
+          + `<div class="adv-list">${rows.map((c, i) => `<div class="adv-row ${i === 0 ? 'top' : ''} ${i === playedIdx ? 'played' : ''}"><i style="width:${(c.share * 100).toFixed(1)}%"></i><span>${esc(c.label)}</span><em>${Math.round(c.share * 100)}%</em></div>`).join('')}</div>`
+          + (o.played !== undefined ? `<div class="adv-played">${playedIdx === 0 ? `${NS.icon('check')} The move played was the bot's first choice.` : `Played: <b>${esc(this.optLabel(cur, o.played))}</b>${playedIdx > 0 ? ` (${Math.round(merged[playedIdx].share * 100)}%)` : ' (the bot did not consider it)'}`}</div>` : '')
+          + (o.act && top && res.cands.length > 1 ? `<div class="adv-foot"><button class="btn small primary" id="advDo">Play it</button><small>${res.sims ? res.sims.toLocaleString() + ' simulations' : ''}</small></div>` : '');
+        const b = $('#advDo', el); if (b) b.onclick = () => o.act(merged[0].rets[0]);
+      }
+      $('.adv-x', el).onclick = () => this.closeAdvice();
+      el.classList.add('show');
+    }
+    closeAdvice() { this.adviceId = (this.adviceId || 0) + 1; const el = $('#advice'); if (el) el.classList.remove('show'); }
+
     // ---------------- human controller ----------------
     controllerFor(pi) {
       const ui = this;
       return {
         async takeMain(g, p, acts) {
-          await ui.ensureView(p);
+          ui.wake({ kind: 'main', pi: p, x: acts });
+          if (ui.opts.practice && ui.marks[ui.marks.length - 1] !== g.log.length) ui.marks.push(g.log.length);
+          await ui.ensureView(p, true);
           ui.state = 'main'; ui.acts = acts;
           ui.render({ noFlip: true });
           return new Promise(res => { ui.mainResolve = res; });
         },
         async respond(g, p, win) {
+          ui.wake({ kind: 'respond', pi: p, x: win });
           await ui.ensureView(p);
           return ui.responseModal(win);
         },
         async choose(g, req) {
+          ui.wake({ kind: 'choose', pi: req.player, x: req });
           await ui.ensureView(req.player);
           return ui.humanChoose(req);
         },
@@ -885,6 +992,7 @@
       }
     }
     async onEvent(type, d, g) {
+      if (this.quiet) { this.tally(type, d); return; } // rebuilding the position after an undo
       const snd = n => NS.Audio.play(n);
       const mine = pi => pi === this.viewPi;
       if (this.opts.replay) await this.opts.replay.gate(type, g);

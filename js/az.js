@@ -504,5 +504,18 @@
     return new AZController({ remote, cfgFor: kind => ({ worlds: 3, ms: (BUDGET[kind] || 900) * mul(), maxSims: SIM_CAP, cpuct: 1.6 }) });
   }
 
-  Object.assign(AZ, { dims, describe, stateFeat, actFeat, Net, Adam, softmax, search, determinize, pickFromVisits, AZController, hokage, warm: getPool });
+  // What the Hokage bot would do at a decision, for hints and replay analysis: every option it considers with its share
+  // of the search and its expected result (win chance from the deciding player's side), best first. Only what that
+  // player could know is used: hidden cards are guessed, as in play. Null when the search workers are unavailable.
+  async function advise(g, kind, pi, x, ms) {
+    const D = describe(kind, g, pi, x);
+    if (D.cands.length < 2) return { sims: 0, cands: D.cands.map(c => ({ ret: c.ret, share: 1, win: null })) };
+    if (!g.snap || !getPool()) return null;
+    const r = await remoteSearch(g.spec(), pi, { worlds: 3, ms: ms || 1500, maxSims: SIM_CAP, cpuct: 1.6, seed: (Math.random() * 1e9) >>> 0 });
+    if (!r || r.visits.length !== D.cands.length) return null;
+    const tot = r.visits.reduce((a, b) => a + b, 0) || 1;
+    return { sims: r.sims, cands: D.cands.map((c, i) => ({ ret: c.ret, share: r.visits[i] / tot, win: r.visits[i] ? (r.value[i] / r.visits[i] + 1) / 2 : null })).sort((a, b) => b.share - a.share) };
+  }
+
+  Object.assign(AZ, { dims, describe, stateFeat, actFeat, Net, Adam, softmax, search, determinize, pickFromVisits, AZController, hokage, advise, warm: getPool });
 })();

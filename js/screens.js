@@ -22,6 +22,7 @@
       document.querySelectorAll('.coach-focus').forEach(e => e.classList.remove('coach-focus'));
       document.querySelectorAll('.cutin, .phase-banner, .speedlines, .atk-overlay, .outcome, .afterimage, .resp-pill, .clock, .replay-bar').forEach(e => e.remove());
       $('#modalBack').classList.remove('show');
+      const adv = $('#advice'); if (adv) adv.classList.remove('show');
     }
     document.querySelectorAll('.popover').forEach(e => e.remove()); NS.View.hidePreview(true);
     if (id !== 'game' && NS.FXGL) NS.FXGL.stop();
@@ -90,6 +91,7 @@
   };
   function syncThink() {
     $('#thinkField').style.display = !setup.hot && setup.lv === 'hokage' ? '' : 'none';
+    $('#practiceNote').style.display = !setup.hot && setup.lv === 'self' ? '' : 'none';
     const t = THINK_NOTES[NS.settings.think] ? NS.settings.think : 'normal';
     $$('#thinkSeg button').forEach(b => b.classList.toggle('on', b.dataset.th === t));
     $('#thinkNote').textContent = THINK_NOTES[t] + ' A faster device gets more out of the same time.';
@@ -125,7 +127,7 @@
     };
     $('#pickMe').onclick = () => { setup.pick = 'me'; $('#pickMe').classList.add('on'); $('#pickOpp').classList.remove('on'); };
     $('#pickOpp').onclick = () => { setup.pick = 'opp'; $('#pickOpp').classList.add('on'); $('#pickMe').classList.remove('on'); };
-    $$('#aiSeg button').forEach(b => b.onclick = () => { $$('#aiSeg button').forEach(x => x.classList.remove('on')); b.classList.add('on'); setup.lv = b.dataset.lv; if (setup.lv === 'hokage' && NS.AZ) NS.AZ.warm(); syncThink(); });
+    $$('#aiSeg button').forEach(b => b.onclick = () => { $$('#aiSeg button').forEach(x => x.classList.remove('on')); b.classList.add('on'); setup.lv = b.dataset.lv; if ((setup.lv === 'hokage' || setup.lv === 'self') && NS.AZ) NS.AZ.warm(); syncThink(); });
     $$('#thinkSeg button').forEach(b => b.onclick = () => { NS.settings.save({ think: b.dataset.th }); syncThink(); });
     $('#startBtn').onclick = startGame;
   }
@@ -139,10 +141,11 @@
     const names = [($('#nameMe').value || 'Player').slice(0, 16), ($('#nameOpp').value || 'Rival').slice(0, 16)];
     store.set('myName', names[0]); if (!setup.hot) store.set('oppName', names[1]);
     if (game) game.abort();
-    ui = new NS.GameUI({ humans: [true, setup.hot], hotseat: setup.hot });
+    const practice = !setup.hot && setup.lv === 'self'; // one person plays both sides, with undo and hints
+    ui = new NS.GameUI(practice ? { humans: [true, true], hotseat: true, practice: true, reveal: true } : { humans: [true, setup.hot], hotseat: setup.hot });
     game = new NS.Game({
-      names, ui, house: NS.house, ai: setup.hot ? null : setup.lv,
-      controllers: [ui.controllerFor(0), setup.hot ? ui.controllerFor(1) : setup.lv === 'hokage' && NS.AZ ? NS.AZ.hokage() : new NS.AI.AIController(setup.lv)],
+      names, ui, house: NS.house, ai: setup.hot || practice ? null : setup.lv,
+      controllers: [ui.controllerFor(0), setup.hot || practice ? ui.controllerFor(1) : setup.lv === 'hokage' && NS.AZ ? NS.AZ.hokage() : new NS.AI.AIController(setup.lv)],
       leaders: defs.map(d => NS.Cards.byId[d.leader]),
       decks: defs.map(NS.Cards.expand),
     });

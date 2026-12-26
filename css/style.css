@@ -938,6 +938,42 @@ body.narrow .pal-foot { display: none; }
 body.narrow .pool-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
 body.narrow .pool-row .pr-stats, body.narrow .pool-row .pr-sup { display: none; }
 
+/* practice (both sides): Undo and Hint; the Hokage bot's advice panel (practice hints, replay analysis) */
+.seg button.seg-wide { flex-basis: 100%; }
+.practice-btns { position: absolute; left: 16px; top: 388px; z-index: 26; display: flex; gap: 8px; }
+.practice-btns[hidden] { display: none; }
+.practice-btns .ico { width: 15px; height: 15px; vertical-align: -2px; }
+.adv-played { margin-top: 10px; font-size: 13px; color: #c9c9d1; }
+.adv-played .ico { width: 15px; height: 15px; vertical-align: -3px; color: #8ae0a0; }
+.adv-played b { color: #9ccfff; }
+body.portrait .practice-btns { top: var(--aux-y); left: 50%; transform: translateX(-50%); }
+body.portrait .practice-btns .btn.small { font-size: 22px; padding: 10px 22px; }
+.advice { position: fixed; left: 50%; top: 56px; z-index: 86; width: min(440px, calc(100vw - 16px)); transform: translate(-50%, -8px); opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; padding: 10px 12px 12px; background: rgba(12, 12, 16, .97); border: 1px solid #2a2a32; border-top: 3px solid var(--orange); box-shadow: 0 16px 40px rgba(0, 0, 0, .7); }
+.advice.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.adv-head { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; color: #fff; }
+.adv-head > .ico { width: 20px; height: 20px; color: var(--orange2); flex: none; }
+.adv-head span { flex: 1; }
+.adv-head em { font-style: normal; font-family: var(--font); font-size: 12px; font-weight: 900; letter-spacing: 1px; color: #8ae0a0; text-transform: none; }
+.adv-x { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; cursor: pointer; color: #bbb; background: none; border: 1px solid #33333d; }
+.adv-x .ico { width: 14px; height: 14px; }
+.adv-x:hover { color: #111; background: var(--orange); }
+.adv-list { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.adv-row { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 10px; overflow: hidden; background: #16161c; border: 1px solid #23232b; font-size: 14px; }
+.adv-row i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(240, 124, 20, .16); }
+.adv-row.top i { background: rgba(240, 124, 20, .32); }
+.adv-row.top { border-color: var(--orange-d); }
+.adv-row.played { box-shadow: inset 3px 0 0 #6fb7ff; }
+.adv-row span { position: relative; flex: 1; font-weight: 700; }
+.adv-row em { position: relative; font-style: normal; font-family: var(--display); font-size: 16px; color: var(--orange2); }
+.adv-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; color: #c9c9d1; }
+.adv-foot .ico { width: 15px; height: 15px; vertical-align: -3px; color: #8ae0a0; }
+.adv-foot small { color: var(--dim); }
+.adv-wait { display: flex; gap: 6px; padding: 14px 4px 4px; }
+.adv-wait i { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); animation: advDot 1s infinite ease-in-out; }
+.adv-wait i:nth-child(2) { animation-delay: .15s; } .adv-wait i:nth-child(3) { animation-delay: .3s; }
+@keyframes advDot { 50% { opacity: .2; transform: translateY(-3px); } }
+.replay-bar .iconbtn.on { background: var(--orange); color: #111; border-color: var(--orange2); }
+
 /* ============================================================
    SMALL AND UPRIGHT SCREENS
    body.portrait  the 760-wide upright layout (js/main.js fit, js/ui.js boardLayout)

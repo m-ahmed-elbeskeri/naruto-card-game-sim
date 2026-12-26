@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Reggae+One&family=Yuji+Boku&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=1798303451">
+<link rel="stylesheet" href="css/style.css?v=1798308396">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23f07c14'/><path d='M50 22a28 28 0 1 0 28 28' stroke='white' stroke-width='10' fill='none'/></svg>">
 </head>
 <body>
@@ -57,8 +57,9 @@
         <div class="panel setup-side">
           <div class="field"><label>Your name</label><input id="nameMe" maxlength="16"></div>
           <div class="field"><label>Opponent name</label><input id="nameOpp" maxlength="16"></div>
-          <div class="field" id="aiField"><label>AI difficulty</label>
-            <div class="seg" id="aiSeg"><button data-lv="genin">Genin</button><button data-lv="chunin" class="on">Chunin</button><button data-lv="jonin">Jonin</button><button data-lv="kage">Kage</button><button data-lv="hokage" title="AlphaZero-style neural network + tree search">Hokage</button></div>
+          <div class="field" id="aiField"><label>Opponent</label>
+            <div class="seg" id="aiSeg"><button data-lv="genin">Genin</button><button data-lv="chunin" class="on">Chunin</button><button data-lv="jonin">Jonin</button><button data-lv="kage">Kage</button><button data-lv="hokage" title="AlphaZero-style neural network + tree search">Hokage</button><button data-lv="self" class="seg-wide" title="Play both sides yourself, with undo and hints from the Hokage bot">Practice: play both sides</button></div>
+            <div class="think-note" id="practiceNote" style="display:none">You play both decks on one screen: both hands are face-up, the board turns to whoever is playing their main phase, and you can <b>Undo</b> and ask for a <b>Hint</b> from the Hokage bot.</div>
           </div>
           <div class="field" id="thinkField" style="display:none"><label>Hokage thinking time</label>
             <div class="seg" id="thinkSeg"><button data-th="quick">Quick</button><button data-th="normal">Normal</button><button data-th="long">Long</button><button data-th="very long">Very long</button><button data-th="extreme">Extreme</button></div>
@@ -126,23 +127,23 @@
 <div class="handoff" id="handoff"></div>
 <div class="result" id="result"></div>
 
-<script src="js/data.js?v=1798303451"></script>
-<script src="js/engine.js?v=1798303451"></script>
-<script src="js/effects.js?v=1798303451"></script>
-<script src="js/cards.js?v=1798303451"></script>
-<script src="js/ai.js?v=1798303451"></script>
-<script src="js/az.js?v=1798303451"></script>
-<script src="js/icons.js?v=1798303451"></script>
-<script src="js/fx.js?v=1798303451"></script>
-<script src="js/fxgl.js?v=1798303451"></script>
-<script src="js/fxjutsu.js?v=1798303451"></script>
-<script src="js/audio.js?v=1798303451"></script>
-<script src="js/ui.js?v=1798303451"></script>
-<script src="js/net.js?v=1798303451"></script>
-<script src="js/screens.js?v=1798303451"></script>
-<script src="js/tutorial.js?v=1798303451"></script>
-<script src="js/replay.js?v=1798303451"></script>
-<script src="js/ranked.js?v=1798303451"></script>
-<script src="js/main.js?v=1798303451"></script>
+<script src="js/data.js?v=1798308396"></script>
+<script src="js/engine.js?v=1798308396"></script>
+<script src="js/effects.js?v=1798308396"></script>
+<script src="js/cards.js?v=1798308396"></script>
+<script src="js/ai.js?v=1798308396"></script>
+<script src="js/az.js?v=1798308396"></script>
+<script src="js/icons.js?v=1798308396"></script>
+<script src="js/fx.js?v=1798308396"></script>
+<script src="js/fxgl.js?v=1798308396"></script>
+<script src="js/fxjutsu.js?v=1798308396"></script>
+<script src="js/audio.js?v=1798308396"></script>
+<script src="js/ui.js?v=1798308396"></script>
+<script src="js/net.js?v=1798308396"></script>
+<script src="js/screens.js?v=1798308396"></script>
+<script src="js/tutorial.js?v=1798308396"></script>
+<script src="js/replay.js?v=1798308396"></script>
+<script src="js/ranked.js?v=1798308396"></script>
+<script src="js/main.js?v=1798308396"></script>
 </body>
 </html>
