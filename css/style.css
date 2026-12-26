@@ -822,6 +822,122 @@ body.tiny .prompt .p-hint { font-size: 19px; }
 /* touch screens: the card inspector can be tapped to close it */
 body.touch #preview.show { pointer-events: auto; cursor: pointer; }
 
+/* Deck Builder and Revealed Cards, round two: view switch, card size, list rows, quantity badge, card details button */
+.fb-size { width: 110px; accent-color: var(--orange); cursor: pointer; }
+.fb-views { display: flex; border: 1px solid #333; }
+.fb-views button { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; cursor: pointer; background: #0c0c10; border: none; color: var(--dim); }
+.fb-views button + button { border-left: 1px solid #333; }
+.fb-views button.on { background: var(--orange); color: #111; }
+.fb-views .ico { width: 18px; height: 18px; }
+.fb-sortbox { display: flex; align-items: flex-end; gap: 4px; }
+.fb-dir { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; cursor: pointer; background: #0c0c10; border: 1px solid #333; color: #fff; }
+.fb-dir:hover { border-color: var(--orange); }
+.fb-dir .ico { width: 18px; height: 18px; }
+.pool-grid { grid-template-columns: repeat(auto-fill, minmax(calc(var(--cw, 170px) + 6px), 1fr)); }
+.pool-grid.as-list { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; }
+.pool-row { display: grid; grid-template-columns: 54px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.5fr) auto auto; align-items: center; gap: 12px; padding: 6px 10px; cursor: pointer; background: #121217; border: 1px solid #23232b; border-left: 3px solid #333; }
+.pool-row:hover { border-color: var(--orange); background: #1a140e; }
+.pool-row .pr-art { width: 54px; height: 54px; border-radius: 4px; background-repeat: no-repeat; background-size: 220% auto !important; background-position: 50% 18% !important; }
+.pool-row .pr-main b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pool-row small { color: var(--dim); font-size: 12px; }
+.pool-row .pr-stats { font-size: 13px; font-weight: 700; color: #ddd; white-space: nowrap; }
+.pool-row .pr-sup b { font-size: 13px; color: #ffb86a; }
+.pool-row .pi-ctl { position: static; transform: none; opacity: 1; box-shadow: none; display: flex; align-items: center; gap: 2px; padding: 2px; background: rgba(10, 10, 14, .94); border: 1px solid #3a3a44; border-radius: 20px; }
+.pool-row .pi-info { position: static; }
+.pool-item .pi-qty { position: absolute; right: 6px; top: 6px; z-index: 6; min-width: 34px; padding: 2px 8px; border-radius: 14px; text-align: center; font-family: var(--display); font-size: 17px; color: #111; background: var(--orange); border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.pi-info { position: absolute; left: 6px; top: 6px; z-index: 6; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; cursor: pointer; color: #fff; background: rgba(10, 10, 14, .85); border: 1px solid #3a3a44; opacity: 0; transition: opacity .15s; }
+.pool-item:hover .pi-info, .pool-row .pi-info { opacity: 1; }
+@media (hover: none) { .pi-info { opacity: 1; } }
+.pi-info:hover { background: var(--orange); color: #111; }
+.pi-info .ico { width: 16px; height: 16px; }
+.pal-btn { position: fixed; right: 16px; top: 16px; z-index: 50; width: 44px; height: 44px; border-color: rgba(255, 255, 255, .18); background: rgba(18, 18, 23, .85); }
+.pal-btn .ico { width: 20px; height: 20px; }
+body.in-game .pal-btn { display: none; }
+/* deck panel: view tabs, the issues pill, art in rows, the card view, stats */
+.dl-tabs { display: flex; align-items: center; gap: 4px; }
+.dl-tabs button[data-tab] { padding: 6px 14px; cursor: pointer; font-family: var(--display); font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: var(--dim); background: #0c0c10; border: 1px solid #333; }
+.dl-tabs button[data-tab].on { color: #111; background: var(--orange); border-color: var(--orange2); }
+.dl-issues, .dl-legal { margin-left: auto; display: flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 16px; font-size: 13px; font-weight: 900; }
+.dl-issues { cursor: pointer; color: #ffcf9a; background: #2a1a0a; border: 1px solid var(--orange-d); }
+.dl-issues:hover { border-color: var(--orange); }
+.dl-legal { color: #8ae0a0; background: #0f2418; border: 1px solid #1f6b3a; }
+.dl-issues .ico, .dl-legal .ico { width: 15px; height: 15px; }
+.dl-issue-list { padding: 8px 12px; font-size: 13px; line-height: 1.5; color: #ffb3a6; background: #1a0f0d; border-left: 3px solid #ff5a4a; }
+.dl-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.dl-row .dl-art { width: 30px; height: 30px; border-radius: 3px; background-size: 260% auto !important; background-position: 50% 15% !important; }
+.dl-row .dl-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; padding: 0; cursor: pointer; color: inherit; font: inherit; background: none; border: none; }
+.dl-row .dl-name:hover { color: var(--orange2); }
+.dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px 8px; padding: 4px; justify-items: center; }
+.dl-card { position: relative; padding: 0; cursor: pointer; background: none; border: none; }
+.dl-card span { position: absolute; right: -4px; bottom: -4px; padding: 1px 7px; border-radius: 10px; font-family: var(--display); font-size: 15px; color: #111; background: var(--orange); border: 1px solid #fff; }
+.st-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+.st-nums div { padding: 8px; text-align: center; background: #0c0c10; border: 1px solid #23232b; }
+.st-nums b { display: block; font-family: var(--display); font-size: 24px; color: #fff; }
+.st-nums span { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
+.st-chart { margin: 12px 0; }
+.st-chart h4, .st-hand h4 { margin: 0 0 6px; font-family: var(--display); font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: var(--orange2); }
+.st-bars { display: flex; align-items: flex-end; gap: 6px; height: 110px; padding: 0 4px; border-bottom: 1px solid #333; }
+.st-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; min-width: 0; }
+.st-bar i { display: block; width: 100%; min-height: 2px; background: linear-gradient(180deg, var(--orange2), var(--orange-d)); }
+.st-bar b { font-size: 12px; color: #fff; }
+.st-bar span { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; transform: translateY(16px); height: 0; }
+.st-chart { padding-bottom: 18px; }
+.st-hand { margin-top: 10px; }
+.st-hand-head { display: flex; align-items: center; justify-content: space-between; }
+.st-hand-cards { display: flex; flex-wrap: wrap; gap: 6px; min-height: 40px; align-items: center; }
+.st-hand-cards small { color: var(--dim); }
+/* card page and search palette: their own layer above everything but the game's pop-ups */
+.sheet-back { position: fixed; inset: 0; z-index: 88; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(6, 6, 8, .8); }
+.sheet-back.show { display: flex; animation: fadeIn .18s; }
+.sheet { position: relative; max-width: min(980px, 96vw); max-height: 92vh; overflow: auto; padding: 22px 26px; }
+.sheet-x { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; cursor: pointer; color: #ddd; background: #1d1d24; border: 1px solid #3a3a44; }
+.sheet-x:hover { background: var(--orange); color: #111; }
+.cd { display: flex; gap: 26px; align-items: flex-start; }
+.cd-card { flex: none; }
+.cd-info { flex: 1; min-width: 260px; }
+.cd-eyebrow { font-size: 12px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; color: var(--orange2); margin-bottom: 6px; }
+.cd-info .pv-text { width: auto; padding: 0; background: none; border: none; font-size: 15px; line-height: 1.5; }
+.cd-info .pv-text h4 { font-size: 30px; }
+.cd-info .pv-text .meta { color: var(--dim); font-size: 13px; margin: 2px 0 8px; }
+.cd-info .pv-text .st { display: flex; gap: 8px; margin: 10px 0; font-weight: 900; }
+.cd-info .pv-text .st span { background: #22222a; padding: 3px 10px; }
+.cd-info .pv-text .conf { margin-top: 10px; font-size: 12px; color: var(--dim); border-top: 1px solid #333; padding-top: 8px; }
+.cd-traits { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.cd-chip { padding: 4px 10px; cursor: pointer; font-size: 13px; font-weight: 700; color: #ddd; background: #16161c; border: 1px solid #33333d; border-radius: 14px; }
+.cd-chip:hover { border-color: var(--orange); color: #fff; }
+.cd-add { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 12px; background: #1a140e; border: 1px solid var(--orange-d); }
+.cd-add small { color: var(--dim); }
+.cd-sec { margin-top: 16px; }
+.cd-sec h4 { margin: 0 0 8px; font-family: var(--display); font-size: 15px; letter-spacing: 2px; text-transform: uppercase; color: var(--orange2); }
+.cd-deck { display: flex; align-items: center; gap: 10px; width: 100%; margin-bottom: 6px; padding: 6px 10px; cursor: pointer; text-align: left; color: #fff; background: #121217; border: 1px solid #2a2a32; font: 700 14px var(--font); }
+.cd-deck:hover { border-color: var(--orange); }
+.cd-deck i { width: 34px; height: 34px; border-radius: 50%; flex: none; background-repeat: no-repeat; }
+.cd-deck small { display: block; font-weight: 400; color: var(--dim); font-size: 12px; }
+.cd-related { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.cd-rel { flex: none; padding: 0; cursor: pointer; background: none; border: none; transition: transform .15s; }
+.cd-rel:hover { transform: translateY(-4px); }
+.cd-links { margin-top: 14px; }
+.cd-links .ico, .cd-add .ico { width: 15px; height: 15px; vertical-align: -2px; }
+.sheet.pal-sheet { width: min(640px, 96vw); align-self: flex-start; margin-top: 10vh; padding: 14px; }
+.pal-list { display: flex; flex-direction: column; gap: 2px; max-height: 56vh; overflow: auto; margin-top: 10px; }
+.pal-item { display: flex; align-items: center; gap: 12px; padding: 7px 10px; cursor: pointer; text-align: left; color: #fff; background: none; border: 1px solid transparent; font: 14px var(--font); }
+.pal-item.on, .pal-item:hover { background: #1f170f; border-color: var(--orange-d); }
+.pal-item i { flex: none; width: 40px; height: 40px; border-radius: 4px; background-repeat: no-repeat; background-size: 220% auto !important; background-position: 50% 18% !important; }
+.pal-item i.pal-go { display: grid; place-items: center; background: #16161c; color: var(--orange2); }
+.pal-item span { flex: 1; min-width: 0; }
+.pal-item b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-item small { color: var(--dim); font-size: 12px; }
+.pal-item em { font-style: normal; font-size: 11px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
+.pal-foot { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--dim); }
+.pal-foot kbd { padding: 1px 6px; margin-right: 3px; font: 700 11px var(--font); color: #ddd; background: #1d1d24; border: 1px solid #3a3a44; border-radius: 3px; }
+body.narrow .cd { flex-direction: column; align-items: center; }
+body.narrow .cd-info { min-width: 0; width: 100%; }
+body.narrow .sheet { padding: 56px 14px 16px; }
+.sheet-x { z-index: 2; }
+body.narrow .pal-foot { display: none; }
+body.narrow .pool-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+body.narrow .pool-row .pr-stats, body.narrow .pool-row .pr-sup { display: none; }
+
 /* ============================================================
    SMALL AND UPRIGHT SCREENS
    body.portrait  the 760-wide upright layout (js/main.js fit, js/ui.js boardLayout)
@@ -997,3 +1113,24 @@ body.portrait .rk-text { font-size: 19px; }
 body.portrait .rk-who b { font-size: 24px; }
 body.portrait .rk-who small { font-size: 17px; }
 body.portrait .rk-badge { width: 56px; height: 56px; font-size: 28px; }
+
+/* --- builder round two on a phone --- */
+:is(body.portrait, body.tiny) .fb-size { display: none; }
+:is(body.portrait, body.tiny) .fb-views button, :is(body.portrait, body.tiny) .fb-dir { width: 56px; height: 56px; }
+:is(body.portrait, body.tiny) .fb-views .ico, :is(body.portrait, body.tiny) .fb-dir .ico { width: 26px; height: 26px; }
+:is(body.portrait, body.tiny) .pool-row { grid-template-columns: 70px minmax(0, 1fr) auto auto; gap: 14px; padding: 8px 12px; }
+:is(body.portrait, body.tiny) .pool-row .pr-art { width: 70px; height: 70px; }
+:is(body.portrait, body.tiny) .pool-row .pr-main b { font-size: 22px; }
+:is(body.portrait, body.tiny) .pool-row small { font-size: 16px; }
+:is(body.portrait, body.tiny) .pool-row .pr-stats, :is(body.portrait, body.tiny) .pool-row .pr-sup { display: none; }
+:is(body.portrait, body.tiny) .pi-info { width: 46px; height: 46px; opacity: 1; }
+:is(body.portrait, body.tiny) .pi-info .ico { width: 24px; height: 24px; }
+:is(body.portrait, body.tiny) .pool-item .pi-qty { font-size: 24px; min-width: 48px; }
+:is(body.portrait, body.tiny) .dl-tabs button[data-tab] { font-size: 19px; padding: 10px 16px; }
+:is(body.portrait, body.tiny) .dl-issues, :is(body.portrait, body.tiny) .dl-legal { font-size: 17px; }
+:is(body.portrait, body.tiny) .dl-issue-list { font-size: 18px; }
+:is(body.portrait, body.tiny) .dl-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
+:is(body.portrait, body.tiny) .dl-row .dl-art { width: 44px; height: 44px; }
+:is(body.portrait, body.tiny) .st-nums b { font-size: 32px; }
+:is(body.portrait, body.tiny) .st-nums span, :is(body.portrait, body.tiny) .st-bar span, :is(body.portrait, body.tiny) .st-bar b { font-size: 16px; }
+:is(body.portrait, body.tiny) .st-chart h4, :is(body.portrait, body.tiny) .st-hand h4 { font-size: 19px; }
