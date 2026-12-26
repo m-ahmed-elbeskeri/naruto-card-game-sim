@@ -24,12 +24,8 @@
     { t: 'choose', text: 'Give the +3 power to <b>Minato</b>.', pick: u => u.card && u.card.id === 'N-007' },
     { t: 'info', focus: '[data-zone="chars-0"]', text: 'Minato now has <b>11 power</b>, which unlocks <b>EX Characters</b>. <b>Gamabunta</b> needs "1 of your Characters with 10 or more power" put in your trash. EX summons don\'t use the Summon card and aren\'t limited to one per turn.' },
     { t: 'do', focus: '[data-zone="hand"]', text: 'Click <b>Gamabunta</b> and choose <b>EX Summon</b>. Minato has already attacked, so trading him in costs you nothing.', expect: a => a.kind === 'ex' && a.card.card.id === 'N-005' },
-    { t: 'choose', text: 'Gamabunta\'s <span class="kw on">On Summon</span>: bring <b>Minato</b> back from your trash!', pick: c => c.card && c.card.id === 'N-007' },
-    { t: 'info', focus: '[data-zone="chars-0"]', text: 'That\'s the trick: <b>attack first, then tribute</b>. You got a 10-power EX Character, and Minato is back and <b>standing</b> again. He was just summoned, so normally he couldn\'t attack this turn. But read his ability: with <b>10 or more power</b> on your turn he gains <span class="kw rush">Rush</span>.' },
-    { t: 'do', focus: '[data-k="L0"]', text: 'Your Leader\'s ability isn\'t limited to once per turn. Click your <b>Leader</b> and use the <b>+3 power</b> again.', expect: a => a.kind === 'leaderAbility' },
-    { t: 'choose', text: 'Give the +3 power to <b>Minato</b> again.', pick: u => u.card && u.card.id === 'N-007' },
-    { t: 'do', focus: '[data-zone="chars-0"]', text: 'Minato is at <b>11 power</b> and has <span class="kw rush">Rush</span>. Click <b>Minato</b>, choose <b>Attack</b>, and hit <b>Sasuke\'s Leader</b> a second time!', expect: a => a.kind === 'attack' && a.attacker.card && a.attacker.card.id === 'N-007' && a.target.isLeader },
-    { t: 'info', focus: '[data-zone="chars-1"]', text: 'One Minato, <b>two attacks in a single turn</b>, plus a 10-power Gamabunta on the field. Small combos like this are how you get ahead.' },
+    { t: 'choose', text: 'Gamabunta\'s <span class="kw on">On Summon</span>: summon a <b>Jiraiya</b> straight from your deck!', pick: c => c.card && c.card.id === 'N-006' },
+    { t: 'info', focus: '[data-zone="chars-0"]', text: 'That\'s the trick: <b>attack first, then tribute</b>. Minato had already hit, and you traded him for a <b>10-power EX Character</b> plus a fresh <b>Jiraiya</b>, without using your Summon card. Small combos like this are how you get ahead.' },
     { t: 'do', focus: '[data-k="L0"]', text: 'Your Leader hasn\'t attacked yet. Click your <b>Leader</b>, choose <b>Attack</b>, then click <b>Sasuke\'s Leader</b>.', expect: a => a.kind === 'attack' && a.attacker.isLeader && a.target.isLeader },
     { t: 'do', focus: '#endBtn', text: 'Click <b>End Turn</b>. Sasuke will attack now, and you\'re ready for him.', expect: a => a.kind === 'end' },
     { t: 'respond', text: '<b>Jugo</b> is attacking your Leader! Flip <b>Shikamaru</b>\'s <i>Shadow Possession Jutsu</i> to stop the attack.', pick: s => s.card.id === 'N-008' },
@@ -125,7 +121,7 @@
       const D = this;
       const ai = new NS.AI.AIController('genin');
       const plans = {
-        1: [a => a.kind === 'summon' && a.card.card.id === 'N-019', a => a.kind === 'set' && a.card.card.id === 'N-010'],
+        1: [a => a.kind === 'summon' && a.card.card.id === 'N-019', a => a.kind === 'set' && a.card.card.id === 'N-018'],
         2: [a => a.kind === 'attack' && a.attacker.card && a.attacker.card.id === 'N-019' && a.target.isLeader],
       };
       return {
@@ -140,7 +136,7 @@
         async respond(g, pi, win) {
           if (D.done) return ai.respond(g, pi, win);
           await NS.wait(400 * NS.settings.speedMul());
-          return win.kind === 'attack' && win.attack.target.isLeader ? (win.options.find(s => s.card.id === 'N-010') || null) : null;
+          return win.kind === 'attack' && win.attack.target.isLeader ? (win.options.find(s => s.card.id === 'N-018') || null) : null;
         },
         async choose(g, req) { return ai.choose(g, req); },
       };
@@ -163,7 +159,7 @@
       house: Object.assign({}, NS.HOUSE_DEFAULTS, { mulligan: false }),
       controllers: [D.human(ui.controllerFor(0)), D.rival()],
       leaders: [NS.Cards.byId['N-001'], NS.Cards.byId['N-012']],
-      decks: [stacked('st-red', ['N-007', 'N-008', 'N-005', 'N-006', 'N-018', 'N-004', 'N-003', 'N-011', 'N-002', 'N-009']), stacked('st-blue', ['N-019', 'N-010', 'N-021', 'N-017', 'N-013', 'N-015', 'N-020', 'N-022', 'N-014', 'N-016'])],
+      decks: [stacked('st-red', ['N-007', 'N-008', 'N-005', 'N-006', 'N-010', 'N-004', 'N-003', 'N-011', 'N-002', 'N-009']), stacked('st-blue', ['N-019', 'N-018', 'N-021', 'N-017', 'N-013', 'N-015', 'N-020', 'N-022', 'N-014', 'N-016'])],
       noShuffle: true, first: 0, tutorial: true, // not kept as a replay
     });
     ui.setGame(g);

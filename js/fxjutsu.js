@@ -197,7 +197,7 @@
       glowE(e, F[0], F[1], 200, PUR, bell(seg(t, 0, 460)) * .5);
     }) ? { hit: HIT, gap: GAP } : null;
   }
-  // Hinata (N-018), Air Palm: a column of compressed air crosses the board. Rings and a ripple in the air
+  // Hinata (N-010), Air Palm: a column of compressed air crosses the board. Rings and a ripple in the air
   function airPalm(from, to, u) {
     const F = pt(from, u), Tg = pt(to, u), T = 560, M = toward(F, Tg, 80), an = Math.atan2(Tg[1] - F[1], Tg[0] - F[0]);
     return run(1300, [[280, 'whoosh'], [T, 'impact']], u, [[T, 9]], (b, e, P, t) => {
@@ -256,7 +256,7 @@
       if (rise > 0) { blob(e, Tg[0], Tg[1] + 128 - 128 * rise, 104, 138 * rise + 8, t, out, 2); splash(e, t, 880, Tg[0], Tg[1] + 128, 26, 3, 380); ringE(e, Tg[0], Tg[1] + 128, 110, 2, WAT, .6 * out, .25); }
     }) ? { hit: 1180 } : null;
   }
-  // Karin (N-010), Bite Me: a bite on her arm, and her chakra pours across to the Leader
+  // Karin (N-018), Bite Me: a bite on her arm, and her chakra pours across to the Leader
   function bite(b, e, x, y, s, close, a) { if (a <= 0) return; b.save(); b.globalAlpha = clamp(a, 0, 1); b.fillStyle = '#ffffff'; b.strokeStyle = '#1a0a0a'; b.lineWidth = 1.2; [-1, 1].forEach(d => { for (let i = 0; i < 6; i++) { const v = (i - 2.5) / 2.5, tx = x + v * s, gap = (1 - close) * s * .8 + 3, by = y + d * (gap - s * .32 * (1 - v * v) + s * .5); b.beginPath(); b.moveTo(tx - s * .16, by); b.lineTo(tx + s * .16, by); b.lineTo(tx, by - d * s * (i === 1 || i === 4 ? .5 : .3)); b.closePath(); b.fill(); b.stroke(); } }); b.restore(); glowE(e, x, y, s * 1.4, GRN, a * close * .6); }
   function biteMe(from, to, u) {
     const F = pt(from, u), Tg = pt(to, u), A = [F[0] + 16, F[1] - 26], pa = bez(A, side(A, Tg, -.3), Tg);

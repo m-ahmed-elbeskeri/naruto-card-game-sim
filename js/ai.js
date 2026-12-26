@@ -83,7 +83,6 @@
         const wants = P.supports.length + P.hand.filter(x => x.card.support).length;
         return need >= 3 && wants ? 2.2 + need * 0.4 : need >= 4 ? 1.5 : -1;
       }
-      case 'charAbility': return P.chars.some(u => ['Ino Yamanaka', 'Shikamaru Nara', 'Choji Akimichi'].includes(u.card.name) && !u.rested) ? 5 : -1;
       case 'attack': {
         const at = a.attacker, t = a.target;
         // keep Leader ready for [Recovery] if Chakra is low
@@ -112,8 +111,9 @@
     if (win.kind === 'support' && s.card.support.timing !== 'oppAttack') { // an attack Support cut in on a chain is judged against the attack
       // negate an opponent Support if it hurts us
       const other = win.link.sup.card;
-      const bad = { 'N-004': 4, 'N-015': 4, 'N-006': 4, 'N-017': 4, 'N-018': 3, 'N-020': 2.5, 'N-008': 3, 'N-010': 1.5, 'N-002': 2, 'N-021': 1.5, 'N-009': 3, 'N-016': 3 }[other.id] || 1;
-      const selfCost = id === 'N-009' ? (g.p(pi).leader.life <= 4 ? 99 : 2) : 1;
+      const bad = { 'N-004': 4, 'N-015': 4, 'N-006': 4, 'N-017': 4, 'N-010': 3, 'N-020': 2.5, 'N-008': 3, 'N-018': 1.5, 'N-002': 2, 'N-021': 1.2, 'N-009': 3, 'N-016': 3 }[other.id] || 1;
+      const life = g.p(pi).leader.life;
+      const selfCost = id === 'N-009' || id === 'N-016' ? (life <= 1 ? 99 : life <= 4 ? 1.5 : 0.8) : 1; // both cost 1 Life: cheap unless Life is low
       return bad - selfCost - cost * 0.5;
     }
     if (win.kind === 'summon' || win.kind === 'effect') return -1;
@@ -121,17 +121,17 @@
     const mine = atk.pi === pi;
     if (mine) {
       if (id === 'N-002' && !atk.target.isLeader && g.pow(atk.attacker) < atk.target.card.hp && g.pow(atk.attacker) * 2 >= atk.target.card.hp) return unitValue(g, atk.target);
-      if (id === 'N-021') return 1.2;
+      if (id === 'N-021') return g.p(pi).chars.length < g.house.charLimit - 1 ? 0.8 : -1; // a body at instant speed
       return -1;
     }
     const th = threat(g, atk);
     const av = atk.attacker.isLeader ? 0 : unitValue(g, atk.attacker);
     switch (id) {
       case 'N-008': return g.immune(atk.attacker, pi) ? -1 : th + 1 - cost; // a shielded attacker cannot be interrupted
-      case 'N-018': return atk.attacker.isLeader || atk.attacker.card.type === 'ex' ? -1 : th + av - cost;
+      case 'N-010': return atk.attacker.isLeader || atk.attacker.card.type === 'ex' ? -1 : th + av - cost;
       case 'N-006': case 'N-017': return (atk.attacker.isLeader ? 0 : th + av) + g.p(1 - pi).chars.filter(u => u.rested && u !== atk.attacker).reduce((t, u) => t + unitValue(g, u), 0) * 0.6 - cost * 1.2;
       case 'N-020': return atk.attacker.isLeader ? -1 : th + av * 0.6 - cost;
-      case 'N-010': return 2 + (g.p(pi).leader.life <= 6 ? 3 : 0) - cost;
+      case 'N-018': return 2 + (g.p(pi).leader.life <= 6 ? 3 : 0) - cost;
       case 'N-021': case 'N-002': return 1 - cost;
     }
     return -1;
@@ -166,6 +166,7 @@
       let best = null, bs = -Infinity;
       for (const o of sensibleOptions(req)) { const v = sc(o); if (v > bs) { bs = v; best = o; } }
       if (req.optional && req.kind === 'unit' && bs <= 0) return null;
+      if (req.optional && req.skipBelow != null && bs < req.skipBelow) return null; // e.g. a weak top card goes to the bottom
       return best;
     }
   }

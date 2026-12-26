@@ -14,6 +14,7 @@
   // The networks were trained on the 22 demo-deck cards N-001 to N-022: that list fixes the size of their inputs, so it
   // stays as it is when cards are added (a card outside it simply has no slot of its own).
   const NET_IDS = Array.from({ length: 22 }, (_, i) => 'N-' + String(i + 1).padStart(3, '0'));
+  [NET_IDS[9], NET_IDS[17]] = [NET_IDS[17], NET_IDS[9]]; // Dec 2026: Hinata and Karin swapped numbers (N-010 / N-018); each keeps the slot it was trained in
   let IDS = null, IDX = null;
   function ids() {
     if (!IDS) { IDS = NET_IDS.slice(); IDX = {}; IDS.forEach((id, i) => { IDX[id] = i; }); }

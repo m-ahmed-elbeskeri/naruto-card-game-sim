@@ -27,13 +27,12 @@
 
   // ---------- EX Summon Requirements (ordered tribute slots) ----------
   NS.EX_REQ = {
-    'N-003': [(g, u) => true, (g, u) => g.pow(u) >= 10],
+    'N-003': [(g, u) => g.pow(u) >= 10, (g, u) => g.pow(u) >= 10],
     'N-005': [(g, u) => g.pow(u) >= 10],
-    'N-014': [(g, u) => true, (g, u) => hasTrait(u.card, 'The Taka')],
+    'N-014': [(g, u) => true, (g, u) => true],
     'N-022': [(g, u) => true],
   };
   const EX_NEEDS_10_POWER = ['N-003', 'N-005'];
-  const TEAM10 = ['Ino Yamanaka', 'Shikamaru Nara', 'Choji Akimichi'];
 
   // Whether extra power for the rest of this turn can change anything for u. Power counts only when a Character
   // attacks a Character (a K.O. once it reaches the HP left), for the 10-power EX Summon Requirements and for
@@ -45,7 +44,6 @@
     let attacks = g.canAttack(u);
     if (!attacks && g.canAttack(u, true)) { // summoned this turn: it attacks only if it gains [Rush]
       if (u.card.id === 'N-007' && !u.negated && pw < 10) return true;
-      attacks = TEAM10.includes(u.card.name) && P.chars.some(v => v.card.id === 'N-011' && !v.negated && NS.ABILITY['N-011'].usable(g, pi, v));
     }
     return attacks && g.targetsFor(pi).some(t => !t.isLeader && pw < (g.house.damagePersists ? g.hpLeft(t) : t.card.hp));
   }
@@ -57,7 +55,7 @@
       const P = c.g.p(c.pi);
       const pool = P.deck.concat(P.trash).filter(x => x.card.name === 'Naruto Uzumaki' && x.card.type !== 'leader'); // any [Naruto Uzumaki], EX included
       if (!pool.length) return;
-      const pick = await c.g.choose({ player: c.pi, kind: 'card', options: pool, prompt: 'Summon up to 1 [Naruto Uzumaki] from your deck or trash (effects negated)', optional: true, ai: x => x.card.pow + x.card.hp });
+      const pick = await c.g.choose({ player: c.pi, kind: 'card', options: pool, prompt: 'Summon up to 1 Naruto Uzumaki from your deck or trash (effects negated)', optional: true, ai: x => x.card.pow + x.card.hp });
       if (!pick) return;
       const fromDeck = P.deck.includes(pick);
       await c.g.emit('jutsu', { id: 'N-003', player: c.pi, src: c.self });
@@ -67,9 +65,14 @@
     'N-005': async c => {
       if (!space(c)) return;
       const P = c.g.p(c.pi);
-      const pool = P.trash.filter(x => x.card.type === 'character' && ['Naruto Uzumaki', 'Jiraiya', 'Minato Namikaze'].includes(x.card.name));
-      const pick = await c.g.choose({ player: c.pi, kind: 'card', options: pool, prompt: 'Gamabunta: summon a non-EX Naruto, Jiraiya or Minato from your trash', optional: false, ai: x => x.card.pow + x.card.hp });
-      if (pick) { await c.g.emit('jutsu', { id: 'N-005', player: c.pi, src: c.self }); await c.g.summon(c.pi, pick, 'trash'); }
+      const pool = P.deck.concat(P.trash).filter(x => x.card.type === 'character' && x.card.name === 'Jiraiya');
+      if (!pool.length) return;
+      const pick = await c.g.choose({ player: c.pi, kind: 'card', options: pool, prompt: 'Gamabunta: summon up to 1 Jiraiya from your deck or trash', optional: true, ai: x => (P.trash.includes(x) ? 1 : 0) + 1 }); // the trash copy first: the deck keeps its Jiraiyas
+      if (!pick) return;
+      const fromDeck = P.deck.includes(pick);
+      await c.g.emit('jutsu', { id: 'N-005', player: c.pi, src: c.self });
+      await c.g.summon(c.pi, pick, fromDeck ? 'deck' : 'trash');
+      if (fromDeck) { NS.shuffle(P.deck, c.g.rng); P.known = [0, 0]; }
     },
     'N-013': async c => {
       const g = c.g;
@@ -83,8 +86,13 @@
       } else if (top) g.say(`Not an Uchiha — the genjutsu fails.`, 'sys');
     },
     'N-014': async c => {
-      const t = await pickUnit(c, allChars(c.g).filter(u => u !== c.self), 'EX Sasuke: choose 1 Character to K.O.', { must: false });
-      if (t) { await c.g.emit('jutsu', { id: 'N-014', player: c.pi, src: c.self, targets: [t] }); await c.g.ko(t, null); }
+      const g = c.g;
+      const opts = [g.p(c.opp).leader].concat(allChars(g));
+      const t = await pickUnit(c, opts, "EX Sasuke: choose 1 Leader or Character. It cannot attack during your opponent's next turn", { must: true, sensible: u => u.owner !== c.pi, ai: u => (u.owner !== c.pi ? 1 : -2) * (u.isLeader ? 2 + g.dmg(u) : val(g, u) + (u.rested ? -2 : 0)) });
+      if (!t) return;
+      await g.emit('jutsu', { id: 'N-014', player: c.pi, src: c.self, targets: [t] });
+      t.flags.cantAttackTurn = g.active === c.pi ? g.turn + 1 : g.turn + 2;
+      g.say(`${g.unitName(t)} cannot attack during the next turn.`, 'support');
     },
     'N-022': async c => {
       const top = await revealTop(c);
@@ -92,13 +100,8 @@
     },
   };
 
-  // ---------- [When Attacking] ----------
-  NS.WHEN_ATTACKING = {
-    'N-019': async c => {
-      const top = await revealTop(c);
-      if (top && top.card.type !== 'ex' && (top.card.name === 'Sasuke Uchiha' || hasTrait(top.card, 'The Taka')) && space(c)) await c.g.summon(c.pi, top, 'deck');
-    },
-  };
+  // ---------- [When Attacking] ---------- (none since the Dec 2026 card update: Jugo is now a vanilla Character)
+  NS.WHEN_ATTACKING = {};
 
   // ---------- Leader [Activate: Main] ----------
   NS.LEADER = {
@@ -164,22 +167,7 @@
   };
 
   // ---------- Character [Activate: Main] ----------
-  NS.ABILITY = {
-    'N-011': {
-      label: 'Ino-Shika-Cho formation',
-      usable: (g, pi, u) => !g.p(pi).once['N-011:' + u.uid] && g.hasName(pi, 'Shikamaru Nara') && g.hasName(pi, 'Choji Akimichi'),
-      run: async c => {
-        c.g.p(c.pi).once['N-011:' + c.self.uid] = true;
-        const team = c.g.p(c.pi).chars.filter(u => TEAM10.includes(u.card.name));
-        await c.g.emit('jutsu', { id: 'N-011', player: c.pi, src: c.self, targets: team });
-        for (const u of team) {
-          u.buffs.push({ pow: 5, dmg: 1, rush: true, until: 'turn' });
-          await c.g.emit('buff', { unit: u, text: '+5 POW +1 DMG RUSH' });
-        }
-        c.g.say('Ino-Shika-Cho! Team 10 gains [Rush] and +5 power/+1 damage.', 'power');
-      },
-    },
-  };
+  NS.ABILITY = {}; // none since the Dec 2026 card update: Ino is now a vanilla Character
 
   // ---------- [Support] effects ----------
   const koRested = {
@@ -224,11 +212,11 @@
         } else if (atk) atk.interrupted = true;
       },
     },
-    'N-010': {
+    'N-018': {
       usable: (g, pi, s, w) => !!w.attack,
       resolve: async c => {
         const u = c.g.p(c.pi).chars.length < c.g.house.charLimit ? await c.g.summon(c.pi, c.sup, 'support') : null;
-        await c.g.emit('jutsu', { id: 'N-010', player: c.pi, src: u, sup: c.sup, targets: [c.g.p(c.pi).leader] });
+        await c.g.emit('jutsu', { id: 'N-018', player: c.pi, src: u, sup: c.sup, targets: [c.g.p(c.pi).leader] });
         await c.g.changeLife(c.pi, 2);
       },
     },
@@ -236,9 +224,9 @@
       usable: (g, pi, s, w) => !!w.attack && allChars(g).length > 0,
       resolve: async c => { const t = await pickUnit(c, allChars(c.g), 'Cha! Return 1 Character to its owner\'s hand', { must: true }); if (t) { await c.g.emit('jutsu', { id: 'N-020', player: c.pi, sup: c.sup, targets: [t] }); await c.g.bounce(t, c.pi); } },
     },
-    'N-018': {
+    'N-010': {
       usable: (g, pi, s, w) => !!w.attack && allChars(g).some(u => u.card.type !== 'ex'),
-      resolve: async c => { const t = await pickUnit(c, allChars(c.g).filter(u => u.card.type !== 'ex'), 'Air Palm: choose 1 non-EX Character to K.O.', { must: true }); if (t) { await c.g.emit('jutsu', { id: 'N-018', player: c.pi, sup: c.sup, targets: [t] }); await c.g.ko(t, c.pi); } },
+      resolve: async c => { const t = await pickUnit(c, allChars(c.g).filter(u => u.card.type !== 'ex'), 'Air Palm: choose 1 non-EX Character to K.O.', { must: true }); if (t) { await c.g.emit('jutsu', { id: 'N-010', player: c.pi, sup: c.sup, targets: [t] }); await c.g.ko(t, c.pi); } },
     },
     'N-002': {
       usable: (g, pi) => allChars(g).length > 0 && g.p(pi).chars.length < g.house.charLimit,
@@ -255,22 +243,19 @@
     'N-021': {
       usable: (g, pi) => g.p(pi).chars.length < g.house.charLimit,
       resolve: async c => {
-        const opts = allChars(c.g);
-        const t = opts.length ? await pickUnit(c, opts, "Water Transformation: choose 1 Character to shield from your opponent's Supports this turn", { must: true, ai: help(c.g, c.pi) }) : null;
-        const u = await c.g.summon(c.pi, c.sup, 'support');
-        const target = t || u;
-        if (target) {
-          await c.g.emit('jutsu', { id: 'N-021', player: c.pi, src: u, sup: c.sup, targets: [target] });
-          target.flags.immuneSupportTurn = c.g.turn; target.flags.immuneFrom = c.opp;
-          await c.g.emit('buff', { unit: target, text: 'SHIELDED' });
-        }
+        const g = c.g, P = g.p(c.pi);
+        const u = await g.summon(c.pi, c.sup, 'support');
+        if (u) await g.emit('jutsu', { id: 'N-021', player: c.pi, src: u, sup: c.sup, targets: [u] });
+        const top = P.deck[0];
+        if (!top) return;
+        // only this player sees the card; choosing it keeps it on top, skipping puts it on the bottom
+        const avg = P.deck.reduce((t, x) => t + NS.AI.cardValue(g, c.pi, x), 0) / P.deck.length;
+        const keep = await g.choose({ player: c.pi, kind: 'card', options: [top], optional: true, prompt: 'Water Transformation: the top card of your deck. Keep it on top, or put it on the bottom?', title: 'Top of Your Deck', pickLabel: 'Keep on top', skipLabel: 'Put on the bottom', skipBelow: avg, ai: x => NS.AI.cardValue(g, c.pi, x) });
+        if (keep) { P.known = P.known.map((n, i) => i === c.pi ? Math.max(n, 1) : n); g.say(`${P.name} looks at the top card of their deck and keeps it there.`, 'sys'); }
+        else { P.deck.push(P.deck.shift()); P.known = P.known.map(n => Math.max(0, n - 1)); g.say(`${P.name} looks at the top card of their deck and puts it on the bottom.`, 'sys'); await g.emit('toDeck', { player: c.pi }); }
       },
     },
-    'N-009': negate(async c => c.g.changeLife(c.pi, -2)),
-    'N-016': negate(async c => {
-      const g = c.g;
-      c.g.p(c.pi).chakraLockUntil = g.active === c.pi ? g.turn + 2 : g.turn + 1;
-      g.say(`${g.p(c.pi).name} cannot flip Chakra face-up until the end of their next turn.`, 'sys');
-    }),
+    'N-009': negate(async c => c.g.changeLife(c.pi, -1)),
+    'N-016': negate(async c => c.g.changeLife(c.pi, -1)),
   };
 })();

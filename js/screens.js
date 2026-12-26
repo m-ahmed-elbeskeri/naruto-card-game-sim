@@ -513,14 +513,17 @@
       }).join(''))
       || `<div class="pool-empty">No cards match.<br><button class="btn small ghost" data-clear2>Clear search and filters</button></div>`;
   }
-  // deck codes: NTCG1;<leader>;<name>;<id>x<count>;... (the name URI-encoded), to share a deck as text or as a link
-  const deckCode = d => ['NTCG1', d.leader, encodeURIComponent(d.name || 'Deck')].concat(Object.entries(d.cards).filter(e => e[1] > 0).sort().map(([id, n]) => `${id}x${n}`)).join(';');
+  // deck codes: NTCG2;<leader>;<name>;<id>x<count>;... (the name URI-encoded), to share a deck as text or as a link.
+  // NTCG1 codes are from before the Dec 2026 card update, when Hinata was N-018 and Karin N-010: read with the swap.
+  const swapHK = cards => { const a = cards['N-010'], b = cards['N-018']; delete cards['N-010']; delete cards['N-018']; if (a) cards['N-018'] = a; if (b) cards['N-010'] = b; return cards; };
+  const deckCode = d => ['NTCG2', d.leader, encodeURIComponent(d.name || 'Deck')].concat(Object.entries(d.cards).filter(e => e[1] > 0).sort().map(([id, n]) => `${id}x${n}`)).join(';');
   const deckLink = d => location.origin + location.pathname + '#deck=' + encodeURIComponent(deckCode(d));
   function parseDeckCode(s) {
     const p = String(s || '').trim().split(';');
-    if (p[0] !== 'NTCG1' || !NS.Cards.byId[p[1]] || NS.Cards.byId[p[1]].type !== 'leader') return null;
+    if (!/^NTCG[12]$/.test(p[0]) || !NS.Cards.byId[p[1]] || NS.Cards.byId[p[1]].type !== 'leader') return null;
     const d = { id: 'd' + Date.now(), name: (() => { try { return decodeURIComponent(p[2] || 'Imported deck').slice(0, 28); } catch (e) { return 'Imported deck'; } })(), leader: p[1], cards: {} };
     for (const e of p.slice(3)) { const m = /^([A-Z]+-\d+)x(\d+)$/.exec(e.trim()); if (!m || !NS.Cards.byId[m[1]]) return null; d.cards[m[1]] = (d.cards[m[1]] || 0) + Math.min(99, +m[2]); }
+    if (p[0] === 'NTCG1') swapHK(d.cards);
     return d;
   }
   // a small bar chart in plain HTML: [label, count] pairs, the tallest bar full height
@@ -622,7 +625,7 @@
     const close = NS.View.modal(`<h2>Decks</h2>${isDirty() && deckTotal(deck) ? `<p class="lib-warn">"${esc(deck.name)}" has unsaved changes. Opening another deck discards them.</p>` : ''}
       <div class="lib-tools"><div class="fb-search">${NS.icon('search')}<input type="search" id="libQ" placeholder="Search by deck name, Leader or a card in it" autocomplete="off" spellcheck="false"></div><div class="seg" id="libC"><button data-c="all" class="on">All</button><button data-c="red">Red</button><button data-c="blue">Blue</button></div></div>
       <div class="lib-list" id="libL"></div>
-      <div class="lib-import"><textarea class="rl-code" id="libT" placeholder="Paste a deck code (NTCG1;...) or a deck link here"></textarea><p class="rl-note" id="libN"></p></div>
+      <div class="lib-import"><textarea class="rl-code" id="libT" placeholder="Paste a deck code (NTCG2;...) or a deck link here"></textarea><p class="rl-note" id="libN"></p></div>
       <div class="row-btns"><button class="btn" id="libI">Import</button><button class="btn ghost" id="libX">Close</button></div>`, m => {
       const render = () => {
         const w = words(st.q);
@@ -785,7 +788,20 @@
     });
   }
 
+  // Decks saved before the Dec 2026 card update use the old numbers for Hinata and Karin (N-018 / N-010): swap once
+  function migrateCards() {
+    if (store.get('cards.v', 1) >= 2) return;
+    store.set('decks', customDecks().map(d => Object.assign(d, { cards: swapHK(d.cards || {}) })));
+    const dr = store.get('builder.draft', null);
+    if (dr && dr.deck) {
+      swapHK(dr.deck.cards || {});
+      if (dr.savedAs) { try { const s = JSON.parse(dr.savedAs); swapHK(s.cards || {}); dr.savedAs = JSON.stringify(s); } catch (e) { dr.savedAs = ''; } }
+      store.set('builder.draft', dr);
+    }
+    store.set('cards.v', 2);
+  }
   function init() {
+    migrateCards();
     document.body.classList.add('on-title');
     NS.house = Object.assign({}, NS.HOUSE_DEFAULTS, store.get('house', {}));
     buildTitle(); buildRules(); bindSetup(); bindBuilder(); if (NS.Net) NS.Net.init();

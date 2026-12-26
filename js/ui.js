@@ -46,7 +46,7 @@
     if (card.type === 'chakra') face = `<div class="nc" data-card="chakra" style="--w:${w}px"><div class="nc-art" style="${artCSS(card.face || NS.ASSETS.chakraFace)}"></div></div>`;
     else if (card.type === 'summoncard') face = `<div class="nc" data-card="summon" style="--w:${w}px"><div class="nc-art" style="${artCSS(card.face || NS.ASSETS.summonFace)}"></div></div>`;
     else if (card.mode === 'plain') face = `<div class="nc m-plain" data-card="${card.id}" style="--w:${w}px;background-image:url('${NS.ASSETS.swirl}')"><div class="pend"><img src="${NS.ASSETS.logo}" alt=""><b>${esc(card.name)}</b><small>Art not yet revealed</small></div></div>`;
-    else face = `<div class="nc r-${card.rarity}${card.type === 'ex' ? ' ex' : ''}" data-card="${card.id}" style="--w:${w}px"><div class="nc-art" style="${artCSS(card.art)}"></div>${card.type === 'ex' ? '<div class="ex-rim"></div>' : ''}</div>`;
+    else face = `<div class="nc r-${card.rarity}${card.type === 'ex' ? ' ex' : ''}" data-card="${card.id}" style="--w:${w}px"><div class="nc-art" style="${artCSS(card.art)}"></div>${card.type === 'ex' ? '<div class="ex-rim"></div>' : ''}${card.updated && !card.minor && w >= 120 ? '<span class="nc-upd" title="Text updated in Dec 2026: the picture shows the earlier printing">Updated</span>' : ''}</div>`;
     if (!o.statbar || card.type === 'chakra' || card.type === 'summoncard') return face;
     const live = o.live || { pow: card.pow, dmg: card.dmg };
     const cls = (a, b) => a > b ? 'up' : a < b ? 'dn' : '';
@@ -57,11 +57,15 @@
     return `<div class="nback ${kind || ''}" style="--w:${w || 150}px;background-image:url('${NS.ASSETS.swirl}')"><div class="lg"><img src="${NS.ASSETS.logo}" alt="" draggable="false"></div></div>`;
   }
   function textPanel(card, extra) {
-    const conf = card.retail ? `Retail card (${card.retail}, June 2027): image and text from naruto-cardgame.com` : card.id && card.type !== 'chakra' ? `Card image via ExBurst database · text ${card.conf === 'official' ? 'from naruto-cardgame.com' : 'from the Gen Con 2026 English demo cards'}` : '';
+    const conf = card.retail ? `Retail card (${card.retail}, June 2027): image and text from naruto-cardgame.com`
+      : card.conf === 'trailer' ? `Text as updated in Bandai's Dec 19, 2026 reveal trailer (the worldwide demo decks). The picture is the earlier Gen Con printing${card.dmgNote ? ". The new DMG is ExBurst's reading: the trailer hides that corner" : ''}`
+      : card.id && card.type !== 'chakra' ? `Card image via ExBurst database · text ${card.conf === 'official' ? 'from naruto-cardgame.com' : 'from the Gen Con 2026 English demo cards'}` : '';
     const stats = card.type === 'leader' ? `<span>DMG ${card.dmg}</span><span>POW ${card.pow}</span><span>LIFE ${card.life}</span>` : card.type === 'chakra' || card.type === 'summoncard' ? '' : `<span>DMG ${card.dmg}</span><span>POW ${card.pow}</span><span>HP ${card.hp}</span>`;
     let body = (card.text || []).map(t => `<p>${kwHTML(t, 'kw')}</p>`).join('');
     if (card.support) body += `<p><span class="kw sup">SUPPORT ${esc(card.support.name)}</span> <span class="kw tim">${esc(NS.TIMING[card.support.timing])}</span> Cost ${card.support.cost} Chakra — ${esc(card.support.text)}</p>`;
     if (card.type === 'chakra') body = '<p>When using Chakra, turn this card face-down. Refilled by your Leader\'s <span class="kw rec">Recovery</span>.</p>';
+    if (!body && card.type === 'character') body = '<p class="vanilla">No ability (a vanilla Character).</p>';
+    if (card.updated) body += `<p class="upd"><b>Updated Dec 2026:</b> ${esc(card.updated)}</p>`;
     if (card.type === 'summoncard') body = '<p>You may rest this card to summon a Character card. Stands up again in your Refresh Phase.</p>';
     return `<div class="pv-text"><h4>${esc(card.name)}</h4><div class="meta">${card.type === 'ex' ? 'EX Character' : card.type === 'leader' ? 'Leader' : card.type === 'character' ? 'Character' : ''} ${card.color ? '· ' + card.color.toUpperCase() : ''} ${card.id && card.type !== 'chakra' ? '· ' + (card.unnumbered ? 'demo (no number)' : card.id) : ''} ${card.traits ? '· ' + esc(card.traits.join(' / ')) : ''}</div>${stats ? `<div class="st">${stats}</div>` : ''}${body}${extra ? `<p>${extra}</p>` : ''}${conf ? `<div class="conf">${conf}. Pre-release — details may change.</div>` : ''}</div>`;
   }
@@ -498,14 +502,14 @@
         const u = sm[i] ? P.chars.find(x => x.uid === sm[i]) : null;
         if (!u) { h += `<div class="slot" style="width:120px;height:168px;border:1px dashed rgba(240,124,20,.14);border-radius:6px"></div>`; continue; }
         const sick = u.summonedTurn === g.turn && g.active === pi && !g.hasRush(u);
-        const flag = u.flags.cantAttackTurn >= g.turn ? 'GENJUTSU' : u.flags.immuneSupportTurn === g.turn ? 'SHIELDED' : u.negated ? 'NEGATED' : '';
+        const flag = u.flags.cantAttackTurn >= g.turn ? "CAN'T ATTACK" : u.flags.immuneSupportTurn === g.turn ? 'SHIELDED' : u.negated ? 'NEGATED' : '';
         const rush = u.summonedTurn === g.turn && g.active === pi && g.hasRush(u) && !u.rested;
         h += `<div class="slot ${side} ${u.rested ? 'rested' : ''} ${this.atkUid === u.uid ? 'atk' : ''}" data-k="${u.uid}" data-unit="${u.uid}">${cardHTML(u.card, { w: 120, statbar: true, live: { pow: g.pow(u), dmg: g.dmg(u), hp: g.hpLeft(u) } })}${flag ? `<div class="flag">${flag}</div>` : ''}${rush && !flag ? `<div class="flag rush">${NS.icon('fast')} RUSH</div>` : ''}</div>`;
       }
       h += `</div>`;
       // leader, life, summon, chakra
       const Ld = P.leader, lw = Q.leader.w;
-      h += `<div class="leader-box ${g.active === pi ? 'active' : ''}" style="left:${Q.leader.x}px;top:${Q.leader.y}px;width:${lw}px"><div class="slot ${side} ${Ld.rested ? 'rested' : ''} ${this.atkUid === Ld.uid ? 'atk' : ''}" data-k="${Ld.uid}" data-unit="${Ld.uid}">${cardHTML(Ld.card, { w: lw, statbar: true, life: Ld.life, live: { pow: g.pow(Ld), dmg: g.dmg(Ld) } })}</div></div>`;
+      h += `<div class="leader-box ${g.active === pi ? 'active' : ''}" style="left:${Q.leader.x}px;top:${Q.leader.y}px;width:${lw}px"><div class="slot ${side} ${Ld.rested ? 'rested' : ''} ${this.atkUid === Ld.uid ? 'atk' : ''}" data-k="${Ld.uid}" data-unit="${Ld.uid}">${cardHTML(Ld.card, { w: lw, statbar: true, life: Ld.life, live: { pow: g.pow(Ld), dmg: g.dmg(Ld) } })}${Ld.flags && Ld.flags.cantAttackTurn >= g.turn ? `<div class="flag">CAN'T ATTACK</div>` : ''}</div></div>`;
       h += `<div class="leader-box" style="left:${Q.life.x}px;top:${Q.life.y}px;width:72px"><div class="life ${Ld.life <= 5 ? 'low' : ''}" style="position:static;width:72px" data-life="${pi}" data-zone="life-${pi}"><small>LIFE</small><b>${Ld.life}</b></div><div class="pname" style="font-size:13px">${esc(P.name)}</div></div>`;
       h += `<div class="slot ${P.summonRested ? 'rested' : ''} ${side}" data-k="SUM${pi}" style="position:absolute;left:${Q.sum.x}px;top:${Q.sum.y}px">${cardHTML(summonCard(), { w: 58 })}</div>`;
       h += `<div class="chakra-row" data-zone="chakra-${pi}" style="left:${Q.ck.x}px;top:${Q.ck.y}px">${P.chakra.map((up, i) => `<div class="ck" data-ck="${pi}-${i}">${up ? cardHTML(chakraCard(g, pi, i, pi === this.viewPi), { w: 42 }) : backHTML('chakra', 42)}</div>`).join('')}</div>`;
@@ -948,9 +952,10 @@
         if (req.kind === 'card') {
           const Q = this.g.p(req.player);
           const from = c => Q.trash.includes(c) ? ['trash', 'From trash'] : Q.deck.includes(c) ? ['deck', 'From deck'] : Q.hand.includes(c) ? ['hand', 'From hand'] : ['', ''];
-          const close = this.chooseClose = this.peekModal(`<h2>Choose a Card</h2><p>${esc(req.prompt)}</p><div class="cards-row">${req.options.map((c, i) => { const [k, t] = from(c); return `<div class="pickable" data-i="${i}"${k ? ` data-note="This copy is in your <b>${k}</b>."` : ''}>${cardHTML(c.card, { w: 170 })}${t ? `<div class="lbl src z-${k}">${t}</div>` : ''}</div>`; }).join('')}</div><div class="row-btns">${req.optional ? '<button class="btn" id="sk">Skip</button>' : ''}</div>`, m => {
+          const close = this.chooseClose = this.peekModal(`<h2>${esc(req.title || 'Choose a Card')}</h2><p>${esc(req.prompt)}</p><div class="cards-row">${req.options.map((c, i) => { const [k, t] = from(c); return `<div class="pickable" data-i="${i}"${k ? ` data-note="This copy is in your <b>${k}</b>."` : ''}>${cardHTML(c.card, { w: 170 })}${t ? `<div class="lbl src z-${k}">${t}</div>` : ''}</div>`; }).join('')}</div><div class="row-btns">${req.pickLabel ? `<button class="btn primary" id="pk">${esc(req.pickLabel)}</button>` : ''}${req.optional ? `<button class="btn" id="sk">${esc(req.skipLabel || 'Skip')}</button>` : ''}</div>`, m => {
             $$('.pickable', m).forEach(b => b.onclick = () => { close(); this.resolveChoice(req.options[+b.dataset.i]); });
             const sk = $('#sk', m); if (sk) sk.onclick = () => { close(); this.resolveChoice(null); };
+            const pk = $('#pk', m); if (pk) pk.onclick = () => { close(); this.resolveChoice(req.options[0]); };
           }, { label: 'Show choice' }); // no Skip on the tab: it sat right under Show choice, and a misclick lost the effect
           return;
         }
@@ -977,7 +982,7 @@
       switch (d.id) {
         case 'N-015': case 'N-004': if (!pts.length) break; r = d.id === 'N-015' ? J.chidoriStream(from, pts, u) : J.rasengan(from, pts, cen, u); if (r) { await wait(r.hit); els.forEach(e => struck(e)); await wait(240); } break;
         case 'N-017': if (!pts.length) break; r = J.shadowSnake(from, pts, u); if (r) { for (let i = 0; i < els.length; i++) { await wait(i ? r.gap : r.hit); NS.FX.shake(8); struck(els[i], 'brightness(.4) hue-rotate(240deg)'); } await wait(320); } break;
-        case 'N-018': case 'N-014': if (!to) break; r = d.id === 'N-018' ? J.airPalm(from, to, u) : J.chidori(from, to, u); if (r) { await wait(r.hit); struck(els[0]); await wait(240); } break;
+        case 'N-010': case 'N-014': if (!to) break; r = d.id === 'N-010' ? J.airPalm(from, to, u) : J.chidori(from, to, u); if (r) { await wait(r.hit); struck(els[0]); await wait(240); } break;
         case 'N-020': if (!to) break; r = J.innerSakura(from, to, cen, u); if (r) await wait(r.hit + 80); break;
         case 'N-009': case 'N-016': { // the opposing support that is being negated
           const le = d.link && this.el(d.link.sup.iid), tp = le ? this.center(le) : { x: cen.x, y: mine ? st.top + st.height * .3 : st.top + st.height * .7 };
@@ -987,7 +992,7 @@
         }
         case 'N-002': if (!to) break; r = J.expansion(to, u); if (r) { els[0].animate([{ scale: 1 }, { scale: 1.5, offset: .3 }, { scale: 1.3, offset: .75 }, { scale: 1 }], { duration: 1100 * S(), easing: 'ease-out' }); await wait(560); } break;
         case 'N-021': if (!to) break; r = J.waterTransform(from, to, u); if (r) await wait(r.hit); break;
-        case 'N-010': if (!to) break; r = J.biteMe(from, to, u); if (r) await wait(r.hit - 200); break;
+        case 'N-018': if (!to) break; r = J.biteMe(from, to, u); if (r) await wait(r.hit - 200); break;
         case 'N-001': if (!to) break; r = J.chakraShare(from, to, u); if (r) await wait(r.hit); break;
         case 'N-012': { const dk = $(`[data-pile="deck-${d.player}"]`); if (!dk) break; r = J.foresight(this.center(dk), u); if (r) await wait(r.hit); break; }
         case 'N-011': if (!pts.length) break; r = J.formation(pts, d.targets.filter(x => this.el(x.uid)).map(x => ({ 'Ino Yamanaka': '猪', 'Shikamaru Nara': '鹿', 'Choji Akimichi': '蝶' })[x.card.name]), u); if (r) await wait(r.hit); break;
@@ -1109,12 +1114,12 @@
             let to = from;
             if (d.attack && d.attack.attacker) { const ae = this.el(d.attack.attacker.uid); if (ae) to = this.center(ae); }
             else if (['N-004', 'N-015'].includes(d.sup.card.id)) { const r = $('#stage').getBoundingClientRect(); to = { x: r.left + r.width * .48, y: r.top + r.height * .39 }; }
-            if (d.sup.card.id === 'N-010') { const le = this.el(g.p(d.player).leader.uid); if (le) to = this.center(le); }
+            if (d.sup.card.id === 'N-018') { const le = this.el(g.p(d.player).leader.uid); if (le) to = this.center(le); }
             // Shikamaru's Checkmate plays when the attack is interrupted, so his old shadow effect is only the Low FX fallback
             // these play once the effect resolves and its targets are known (see 'jutsu'); the old effects here are the Low FX fallback
-            const later = d.sup.card.id === 'N-006' || (this.fxj() && ['N-004', 'N-015', 'N-017', 'N-018', 'N-020', 'N-009', 'N-016', 'N-002', 'N-021', 'N-010'].includes(d.sup.card.id));
+            const later = d.sup.card.id === 'N-006' || (this.fxj() && ['N-004', 'N-015', 'N-017', 'N-010', 'N-020', 'N-009', 'N-016', 'N-002', 'N-021', 'N-018'].includes(d.sup.card.id));
             const own = later || (d.sup.card.id === 'N-008' && d.attack && NS.FXGL && NS.FXGL.has(d.sup.card));
-            if (!own) { const ms = NS.FX.jutsuFX(d.sup.card.id, d.sup.card.id === 'N-010' ? to : from, to); await wait(ms); }
+            if (!own) { const ms = NS.FX.jutsuFX(d.sup.card.id, d.sup.card.id === 'N-018' ? to : from, to); await wait(ms); }
           }
           await wait(150);
           break;

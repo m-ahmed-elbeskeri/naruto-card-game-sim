@@ -1070,6 +1070,11 @@ body.narrow .cdp-cols { grid-template-columns: 1fr; }
 .lp-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
 .lp-acts .ico { width: 14px; height: 14px; vertical-align: -2px; }
 
+/* Cards whose text changed in the Dec 2026 update: the picture is the older printing */
+.nc-upd { position: absolute; left: 50%; top: 3%; z-index: 3; transform: translateX(-50%); padding: .2em .6em; font: 800 calc(var(--w) * .062) / 1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; color: #111; background: var(--orange); box-shadow: 0 2px 6px rgba(0, 0, 0, .5); pointer-events: none; white-space: nowrap; }
+.pv-text .upd { margin-top: 8px; padding: 6px 8px; font-size: .92em; color: #ffd9b0; background: rgba(240, 130, 20, .12); border-left: 3px solid var(--orange); }
+.pv-text .vanilla { color: var(--dim); font-style: italic; }
+
 /* ============================================================
    SMALL AND UPRIGHT SCREENS
    body.portrait  the 760-wide upright layout (js/main.js fit, js/ui.js boardLayout)

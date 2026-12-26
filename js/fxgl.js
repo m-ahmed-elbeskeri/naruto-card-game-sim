@@ -495,9 +495,9 @@ void main(){
     // swirls
     'N-002': swirl({ kind: 'leaf', col: '#ffa23a', hot: '#ffe0b0', item: '#d9772a', vein: '#7a3c10', edge: [1, .62, .2], pow: .85, flash: .22 }),
     'N-011': swirl({ kind: 'petal', col: '#c58bff', hot: '#ecd9ff', item: '#b47be8', edge: [.75, .5, 1], pow: .85, flash: .22 }),
-    'N-018': swirl({ kind: 'petal', col: '#cfc4ff', hot: '#ffffff', item: '#e4dcff', edge: [.8, .76, 1], pow: .85, flash: .22 }),
+    'N-010': swirl({ kind: 'petal', col: '#cfc4ff', hot: '#ffffff', item: '#e4dcff', edge: [.8, .76, 1], pow: .85, flash: .22 }),
     'N-020': swirl({ kind: 'petal', col: '#ff8fc0', hot: '#ffe0ee', item: '#ff9cc8', edge: [1, .5, .72], pow: .85, flash: .22 }),
-    'N-010': swirl({ kind: 'petal', col: '#ff4d5e', hot: '#ffc2c8', item: '#e23a4c', edge: [1, .3, .35], pow: .85, flash: .22 }),
+    'N-018': swirl({ kind: 'petal', col: '#ff4d5e', hot: '#ffc2c8', item: '#e23a4c', edge: [1, .3, .35], pow: .85, flash: .22 }),
     'N-021': swirl({ kind: 'drop', col: '#4fc3ff', hot: '#d8f3ff', edge: [.3, .75, 1], pow: .9, flash: .22 }),
     'N-008': moves({ col: RIM, hot: '#ffffff', edge: [.62, .5, 1], pow: 1, neg: true, flash: .4, fl: [.82, .78, 1] }),
   };

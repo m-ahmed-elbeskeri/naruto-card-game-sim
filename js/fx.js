@@ -618,10 +618,10 @@
       case 'N-006': fireball(a.x, a.y, b.x, b.y); return 700;
       case 'N-017': serpents(a.x, a.y, b.x, b.y); return 800;
       case 'N-008': shadowBind(a.x, a.y, b.x, b.y, 1500); return 1350;
-      case 'N-010': heal(a.x, a.y); return 500;
+      case 'N-018': heal(a.x, a.y); return 500;
       case 'N-009': sharingan(a.x, a.y, 700); chidori(a.x - 60, a.y - 120, a.x, a.y, 450); return 750;
       case 'N-016': sharingan(a.x, a.y, 900); return 900;
-      case 'N-018': airPalm(a.x, a.y, b.x, b.y); return 500;
+      case 'N-010': airPalm(a.x, a.y, b.x, b.y); return 500;
       case 'N-020': crater(b.x, b.y); return 450;
       case 'N-002': expand(b.x, b.y); return 600;
       case 'N-021': splash(a.x, a.y); return 400;
@@ -636,7 +636,7 @@
     const t = traits || [];
     if (t.includes('Uchiha Clan')) return { kind: 'uchiha', glow: '#ff3a3a' };
     if (t.includes('Toad') || t.includes('Mount Myoboku')) return { kind: 'kanji', ch: '蝦', glow: '#ff9a2a' };
-    if (t.includes('Snake')) return { kind: 'kanji', ch: '蛇', glow: '#b86aff' };
+    if (t.includes('Snake') || t.includes('Python')) return { kind: 'kanji', ch: '蛇', glow: '#b86aff' };
     if (t.includes('The Taka')) return { kind: 'kanji', ch: '鷹', glow: '#3fb3e0' };
     if (t.includes('Hidden Sound Village')) return { kind: 'kanji', ch: '音', glow: '#b86aff' };
     if (t.includes('Hyuga Clan')) return { kind: 'kanji', ch: '日向', glow: '#c8c4ff' };
