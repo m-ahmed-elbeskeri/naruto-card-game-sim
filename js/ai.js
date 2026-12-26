@@ -66,6 +66,9 @@
       }
       case 'leaderAbility': {
         if (P.leader.card.id === 'N-012') return 1.2;
+        // a Chakra for a better hand: only when the Chakra is spare (Supports need it) and the hand has a weak card to drop
+        if (P.leader.card.id === 'ST02-001') return g.faceUpChakra(pi) >= 3 && P.hand.length >= 2 && P.hand.some(c => NS.AI.cardValue(g, pi, c) < 7.4) ? 0.7 : -1;
+        if (P.leader.card.id === 'ST03-001') return P.hand.some(c => c.card.type === 'character') && P.chars.length < g.house.charLimit ? 4 : -2; // a second summon this turn
         // Naruto +3: worth it if it lets an attacker K.O. something or enables Rush / EX requirements
         const ready = P.chars.filter(u => g.canAttack(u));
         const rested = O.chars.filter(u => u.rested);

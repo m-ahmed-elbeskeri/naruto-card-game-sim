@@ -245,6 +245,40 @@
     clock: true,         // online only: 20 min per player, 3 min per turn, 1 min per answer in the opponent's turn
   };
 
+  // Retail Leaders, revealed December 2026 on naruto-cardgame.com for the STARTER DECKs ST-01 / ST-02 / ST-03
+  // (June 25, 2027). Text checked against the official card faces. 20 Life; every ability once per turn. Their art is
+  // linked from the official site (img). Gaara (green) has no green deck yet.
+  const P = B + '/en/images/products/decks/';
+  C.push(
+    {
+      id: 'ST01-001', type: 'leader', name: 'Naruto Uzumaki', color: 'red', dmg: 1, pow: 3, life: 20, rarity: 'L',
+      traits: ['Wind', 'Hidden Leaf Village', 'Team 7', 'Jinchuriki'],
+      text: [
+        '[Activate: Main] [Once Per Turn] Flip 1 of your CHAKRA cards face-down and choose 1 Character: The chosen card gets +3 Power during this turn.',
+        '[Recovery] From your second turn or later, rest this card and flip all of your CHAKRA cards face-up.',
+      ],
+      mode: 'face', conf: 'official', retail: 'ST-01', img: P + 'st01/card01.webp',
+    },
+    {
+      id: 'ST02-001', type: 'leader', name: 'Sasuke Uchiha', color: 'blue', dmg: 1, pow: 3, life: 20, rarity: 'L',
+      traits: ['Fire', 'Lightning', 'Rogue Ninja'],
+      text: [
+        '[Activate: Main] [Once Per Turn] Flip 1 of your CHAKRA cards face-down: Draw 1 card, then exile 1 card from your hand.',
+        '[Recovery] From your second turn or later, rest this card and flip all of your CHAKRA cards face-up.',
+      ],
+      mode: 'face', conf: 'official', retail: 'ST-02', img: P + 'st02/card01.webp',
+    },
+    {
+      id: 'ST03-001', type: 'leader', name: 'Gaara', color: 'green', dmg: 1, pow: 3, life: 20, rarity: 'L',
+      traits: ['Wind', 'Earth', 'Hidden Sand Village', 'The Five Kage'],
+      text: [
+        '[Activate: Main] [Once Per Turn] Flip 1 of your CHAKRA cards face-down: If you have 1 or fewer Characters, set your Summon card as active.',
+        '[Recovery] From your second turn or later, rest this card and flip all of your CHAKRA cards face-up.',
+      ],
+      mode: 'face', conf: 'official', retail: 'ST-03', img: P + 'st03/card01.webp',
+    },
+  );
+
   const STARTERS = [
     {
       id: 'st-red', name: 'Will of Fire (Red)', leader: 'N-001', color: 'red',
@@ -258,8 +292,14 @@
     },
   ];
 
-  // real card faces (scans from the ExBurst card database), hosted with the game
-  C.forEach(c => { c.art = { url: 'cards/hd/' + c.id + '.webp', full: true }; });
+  // the demo decks with the retail Leaders (the same 30 cards): kept apart from STARTERS, which training and tests use
+  NS.RETAIL_STARTERS = [
+    Object.assign({}, STARTERS[0], { id: 'st-red-retail', name: 'Will of Fire (Retail Naruto)', leader: 'ST01-001', desc: 'The red demo deck led by the retail ST-01 Naruto: 20 Life, +3 Power once per turn.' }),
+    Object.assign({}, STARTERS[1], { id: 'st-blue-retail', name: 'Path of Revenge (Retail Sasuke)', leader: 'ST02-001', desc: 'The blue demo deck led by the retail ST-02 Sasuke: 20 Life, draw 1 then exile 1, once per turn.' }),
+  ];
+
+  // real card faces (scans from the ExBurst card database), hosted with the game; retail cards link the official image
+  C.forEach(c => { c.art = { url: c.img || 'cards/hd/' + c.id + '.webp', full: true }; });
   NS.CARD_DATA = C;
   NS.TIMING = TIMING;
   NS.STARTERS = STARTERS;

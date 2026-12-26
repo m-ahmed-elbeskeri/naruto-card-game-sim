@@ -11,11 +11,17 @@
   const AZ = NS.AZ = NS.AZ || {};
 
   // ---------------- encoding ----------------
+  // The networks were trained on the 22 demo-deck cards N-001 to N-022: that list fixes the size of their inputs, so it
+  // stays as it is when cards are added (a card outside it simply has no slot of its own).
+  const NET_IDS = Array.from({ length: 22 }, (_, i) => 'N-' + String(i + 1).padStart(3, '0'));
   let IDS = null, IDX = null;
   function ids() {
-    if (!IDS) { IDS = Object.keys(NS.Cards.byId).sort(); IDX = {}; IDS.forEach((id, i) => { IDX[id] = i; }); }
+    if (!IDS) { IDS = NET_IDS.slice(); IDX = {}; IDS.forEach((id, i) => { IDX[id] = i; }); }
     return IDS;
   }
+  // retail Leaders read as their demo counterparts: the Naruto flag, and "Leader ability used this turn"
+  const NARUTO_LEADERS = new Set(['N-001', 'ST01-001']);
+  const usedLeader = P => !!(P.once['N-012'] || P.once['ST01-001'] || P.once['ST02-001'] || P.once['ST03-001']);
   const PROMPT_BUCKETS = 16;
   function promptBucket(s) { let h = 7; s = String(s || '').slice(0, 14); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h % PROMPT_BUCKETS; }
   const ACT_KINDS = ['summon', 'ex', 'set', 'support', 'leaderAbility', 'recovery', 'charAbility', 'attack', 'end', 'respPick', 'respPass', 'choosePick', 'chooseNone', 'keep', 'mulligan'];
@@ -82,8 +88,8 @@
     x(P.chars.length / 5); x(O.chars.length / 5);
     b(g.active === pi); b(P.summonRested); b(O.summonRested); b(P.leader.rested); b(O.leader.rested);
     b(g.turn <= P.chakraLockUntil); b(g.turn <= O.chakraLockUntil);
-    x(Math.min(g.turn, 40) / 40); b(P.turns <= 1); b(O.turns <= 1); b(P.once['N-012']); b(g.first === pi);
-    b(P.leader.card.id === 'N-001'); b(O.leader.card.id === 'N-001');
+    x(Math.min(g.turn, 40) / 40); b(P.turns <= 1); b(O.turns <= 1); b(usedLeader(P)); b(g.first === pi);
+    b(NARUTO_LEADERS.has(P.leader.card.id)); b(NARUTO_LEADERS.has(O.leader.card.id));
     b(P.leader.flags.cantAttackTurn >= g.turn); b(O.leader.flags.cantAttackTurn >= g.turn);
     x(Math.max(0, P.leader.life - O.leader.life) / 15); x(Math.max(0, O.leader.life - P.leader.life) / 15);
     // 10 board aggregates

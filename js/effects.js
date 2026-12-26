@@ -118,6 +118,37 @@
         await c.g.emit('buff', { unit: t, text: '+3 POW' });
       },
     },
+    // retail Leaders (ST-01 / ST-02 / ST-03): each ability costs 1 Chakra and can be used once per turn
+    'ST01-001': {
+      label: '+3 Power (flip 1 Chakra, once per turn)',
+      usable: (g, pi) => !g.p(pi).once['ST01-001'] && g.faceUpChakra(pi) >= 1 && allChars(g).length > 0,
+      sensible: (g, pi) => g.p(pi).chars.some(u => boostMatters(g, pi, u)),
+      run: async c => { const r = await NS.LEADER['N-001'].run(c); if (r !== false) c.g.p(c.pi).once['ST01-001'] = true; return r; },
+    },
+    'ST02-001': {
+      label: 'Draw 1, then exile 1 from hand (flip 1 Chakra, once per turn)',
+      usable: (g, pi) => !g.p(pi).once['ST02-001'] && g.faceUpChakra(pi) >= 1 && g.p(pi).deck.length > 0,
+      run: async c => {
+        const g = c.g, P = g.p(c.pi);
+        P.once['ST02-001'] = true;
+        await g.payChakra(c.pi, 1, P.leader.uid);
+        await g.emit('jutsu', { id: 'N-012', player: c.pi, src: P.leader });
+        await g.draw(c.pi, 1);
+        const k = await g.choose({ player: c.pi, kind: 'card', options: P.hand.slice(), prompt: 'Exile 1 card from your hand', optional: false, zone: 'hand', ai: x => -NS.AI.cardValue(g, c.pi, x) });
+        if (k) { P.hand.splice(P.hand.indexOf(k), 1); P.exclusion.push(k); g.say(`${P.name} exiles ${k.card.name} from their hand.`, 'sys'); await g.emit('exile', { player: c.pi, card: k }); }
+      },
+    },
+    'ST03-001': {
+      label: 'Stand the Summon card up (flip 1 Chakra, once per turn)',
+      usable: (g, pi) => { const P = g.p(pi); return !P.once['ST03-001'] && g.faceUpChakra(pi) >= 1 && P.summonRested && P.chars.length <= 1; },
+      run: async c => {
+        const g = c.g, P = g.p(c.pi);
+        P.once['ST03-001'] = true;
+        await g.payChakra(c.pi, 1, P.leader.uid);
+        if (P.chars.length <= 1) { P.summonRested = false; g.say(`${P.name}'s Summon card is active again.`, 'sys'); }
+        await g.emit('refresh', { player: c.pi });
+      },
+    },
     'N-012': {
       label: 'Draw 1, then put 1 on top (once per turn)',
       usable: (g, pi) => !g.p(pi).once['N-012'] && g.p(pi).deck.length > 0,

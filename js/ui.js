@@ -57,7 +57,7 @@
     return `<div class="nback ${kind || ''}" style="--w:${w || 150}px;background-image:url('${NS.ASSETS.swirl}')"><div class="lg"><img src="${NS.ASSETS.logo}" alt="" draggable="false"></div></div>`;
   }
   function textPanel(card, extra) {
-    const conf = card.id && card.type !== 'chakra' ? `Card image via ExBurst database · text ${card.conf === 'official' ? 'from naruto-cardgame.com' : 'from the Gen Con 2026 English demo cards'}` : '';
+    const conf = card.retail ? `Retail card (${card.retail}, June 2027): image and text from naruto-cardgame.com` : card.id && card.type !== 'chakra' ? `Card image via ExBurst database · text ${card.conf === 'official' ? 'from naruto-cardgame.com' : 'from the Gen Con 2026 English demo cards'}` : '';
     const stats = card.type === 'leader' ? `<span>DMG ${card.dmg}</span><span>POW ${card.pow}</span><span>LIFE ${card.life}</span>` : card.type === 'chakra' || card.type === 'summoncard' ? '' : `<span>DMG ${card.dmg}</span><span>POW ${card.pow}</span><span>HP ${card.hp}</span>`;
     let body = (card.text || []).map(t => `<p>${kwHTML(t, 'kw')}</p>`).join('');
     if (card.support) body += `<p><span class="kw sup">SUPPORT ${esc(card.support.name)}</span> <span class="kw tim">${esc(NS.TIMING[card.support.timing])}</span> Cost ${card.support.cost} Chakra — ${esc(card.support.text)}</p>`;
@@ -343,10 +343,29 @@
       while (box.children.length > 3) box.firstChild.remove();
       setTimeout(() => t.remove(), 3100);
     }
+    // Card names in the battle log can be hovered (or tapped) to see the card. When two cards share a name (three
+    // Naruto Uzumaki, two Sasuke Uchiha), the link goes to the one most recently involved in what happened.
+    linkNames(msg) {
+      const g = this.g, html = esc(msg);
+      if (!g) return html;
+      if (!this.nameRe || this.nameRe.g !== g) {
+        const ids = {}; for (const P of g.players) for (const c of [P.leader.card].concat(P.deck.map(x => x.card), P.hand.map(x => x.card), P.trash.map(x => x.card), P.chars.map(u => u.card), P.supports.map(x => x.card), P.exclusion.map(x => x.card))) if (c && c.id && !(c.name in ids)) ids[c.name] = c.id;
+        const names = Object.keys(ids).sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        this.nameRe = { g, ids, re: names.length ? new RegExp(names.join('|'), 'g') : null };
+      }
+      const N = this.nameRe; if (!N.re) return html;
+      return html.replace(N.re, m => { const name = m.replace(/&amp;/g, '&'), id = (this.seen && this.seen.get(name)) || N.ids[name]; return id ? `<span class="lc" data-cid="${id}">${m}</span>` : m; });
+    }
+    // remember which card of each name was last involved in an event (for the log's links)
+    noteCards(d) {
+      const seen = this.seen || (this.seen = new Map());
+      const one = x => { const c = x && (x.card || null); if (c && c.id && c.name) seen.set(c.name, c.id); };
+      if (d) { one(d.card); one(d.unit); one(d.attacker); one(d.target); one(d.sup); one(d.by); if (Array.isArray(d.targets)) d.targets.forEach(one); }
+    }
     onLog(msg, cls) {
       if (this.quiet) return;
       const b = $('#logBody'); if (!b) return;
-      const d = document.createElement('div'); d.className = cls || ''; d.textContent = msg;
+      const d = document.createElement('div'); d.className = cls || ''; d.innerHTML = this.linkNames(msg);
       b.appendChild(d); b.scrollTop = b.scrollHeight;
       if (['ko', 'ex', 'support', 'dmg', 'heal', 'win', 'chakra'].includes(cls)) this.toast(esc(msg));
     }
@@ -559,6 +578,8 @@
         n.style.transform = `perspective(700px) rotateY(${(px - .5) * 18}deg) rotateX(${(.5 - py) * 14}deg)`;
         n.style.setProperty('--gx', px * 100 + '%'); n.style.setProperty('--gy', py * 100 + '%');
       }
+      const lc = e.target.closest('[data-cid]');
+      if (lc && NS.Cards.byId[lc.dataset.cid]) return showPreview(NS.Cards.byId[lc.dataset.cid], e, 'From the battle log');
       const hand = e.target.closest('[data-hand]'), unit = e.target.closest('[data-unit]'), sup = e.target.closest('[data-sup]'), pile = e.target.closest('[data-pile^=trash]');
       if (hand) { const c = g.p(this.viewPi).hand.find(x => x.iid === hand.dataset.hand); if (c) return showPreview(c.card, e, this.handHint(c)); }
       const oh = e.target.closest('[data-ohand]');
@@ -992,6 +1013,7 @@
       }
     }
     async onEvent(type, d, g) {
+      this.noteCards(d);
       if (this.quiet) { this.tally(type, d); return; } // rebuilding the position after an undo
       const snd = n => NS.Audio.play(n);
       const mine = pi => pi === this.viewPi;

@@ -74,7 +74,7 @@
   // ---------------- decks ----------------
   const customDecks = () => store.get('decks', []);
   function allDecks() {
-    return NS.STARTERS.map(d => Object.assign({ kind: 'Starter' }, d))
+    return NS.STARTERS.concat(NS.RETAIL_STARTERS || []).map(d => Object.assign({ kind: 'Starter' }, d))
       .concat(customDecks().map(d => Object.assign({ kind: 'Custom', desc: 'Your custom deck' }, d)));
   }
   function deckById(id) { return allDecks().find(d => d.id === id) || NS.STARTERS[0]; }
@@ -257,7 +257,7 @@
         <input type="range" class="fb-size" data-size min="110" max="240" step="10" value="${f.size}" title="Card size" aria-label="Card size" ${f.view === 'list' ? 'hidden' : ''}>
         <div class="fb-views" role="group" aria-label="View"><button data-view="grid" class="${f.view === 'grid' ? 'on' : ''}" title="Cards">${NS.icon('grid')}</button><button data-view="list" class="${f.view === 'list' ? 'on' : ''}" title="List">${NS.icon('list')}</button></div></div>
       <div class="fb-opts">
-      ${o.color ? sel('color', 'Color', [['all', 'All'], ['red', 'Red'], ['blue', 'Blue']]) : ''}
+      ${o.color ? sel('color', 'Color', [['all', 'All'], ['red', 'Red'], ['blue', 'Blue'], ['green', 'Green']]) : ''}
       ${sel('type', 'Type', [['all', 'All'], ...(o.leaders ? [['leader', 'Leader']] : []), ['character', 'Character'], ['ex', 'EX Character']])}
       ${sel('sup', 'Support', [['all', 'Any'], ['yes', 'Has a Support'], ['no', 'No Support'], ...timings.map(t => [t, NS.TIMING[t].replace(/[[\]]/g, '')])])}
       ${sel('rar', 'Rarity', [['all', 'Any'], ...rar.map(r => [r, r])])}
@@ -444,7 +444,7 @@
   function renderBuilder() { renderBuilderTop(); renderPool(); renderDeckPanel(); }
   function renderBuilderTop() {
     const H = NS.house;
-    $('#bFilters').innerHTML = `<div class="fb-leaders"><span class="fb-lbl">Leader</span>${NS.Cards.leaders().map(l => `<button class="lead-chip ${deck.leader === l.id ? 'on' : ''}" data-l="${l.id}" style="--cc:${l.color === 'red' ? 'var(--red)' : 'var(--blue)'}"><i style="${NS.View.portraitCSS(l, 1.7)}"></i>${esc(l.name)}<small>${l.color}</small></button>`).join('')}
+    $('#bFilters').innerHTML = `<div class="fb-leaders"><span class="fb-lbl">Leader</span>${NS.Cards.leaders().filter(l => NS.Cards.poolFor(l.color).length).map(l => `<button class="lead-chip ${deck.leader === l.id ? 'on' : ''}" data-l="${l.id}" style="--cc:${l.color === 'red' ? 'var(--red)' : 'var(--blue)'}"><i style="${NS.View.portraitCSS(l, 1.7)}"></i>${esc(l.name)}<small>${l.color}</small></button>`).join('')}
       <span class="fb-hint">${NS.touch ? 'Tap a card to add a copy' : 'Click a card to add a copy, right-click to take one out, (i) for details. / searches, Ctrl+K searches everything'} · ${H.deckSize} cards, up to ${H.copyLimit} of each</span></div>`
       + filterBar(bF, NS.Cards.poolFor(NS.Cards.byId[deck.leader].color), { deck: true });
     $$('[data-l]', $('#bFilters')).forEach(b => b.onclick = () => changeLeader(b.dataset.l));
@@ -583,7 +583,7 @@
       <div class="row-btns"><button class="btn" id="libI">Import</button><button class="btn ghost" id="libX">Close</button></div>`, m => {
       const render = () => {
         const w = words(st.q);
-        const all = customDecks().map(d => ({ d, mine: true })).concat(NS.STARTERS.map(d => ({ d, mine: false })));
+        const all = customDecks().map(d => ({ d, mine: true })).concat(NS.STARTERS.concat(NS.RETAIL_STARTERS || []).map(d => ({ d, mine: false })));
         const list = all.filter(({ d }) => {
           const L = byId[d.leader]; if (!L) return false;
           const text = [d.name, L.name, L.color].concat(Object.keys(d.cards).map(id => byId[id] ? byId[id].name : '')).join(' ').toLowerCase();
